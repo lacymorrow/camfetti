@@ -37,6 +37,7 @@
 		57DB4F9B002C701F9D9F09A4 /* ThinginoPlayback.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C2201E875E07C0BF20E0C0 /* ThinginoPlayback.swift */; };
 		5815244EB58DC155650EC6AA /* FrameGrabber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33E7B771925A60BBA2F2553D /* FrameGrabber.swift */; };
 		584E21BC1E999725FAF50D36 /* PlaybackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21207217A2F5D73CAC4D06ED /* PlaybackTests.swift */; };
+		5CD82BF21797094AB69C507E /* TalkBack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78BEF9D22DD832DCCD0CCC25 /* TalkBack.swift */; };
 		5D010AFFEF6B4789CFF64288 /* SnapshotEncoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC9B7D5CAA1F7222D466353F /* SnapshotEncoder.swift */; };
 		5D2DA32F03150354C7D7512A /* RealCameraTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C89BCD10C05F84A04DDDC0B9 /* RealCameraTests.swift */; };
 		62F1A4A787048CD1FAC9009C /* PlaybackDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3AF931192EED6A6FED6128C /* PlaybackDemo.swift */; };
@@ -65,6 +66,7 @@
 		B868AC0A747BA9C8FFB9FCCF /* Compat.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC404E0CF52274043214D619 /* Compat.swift */; };
 		C07DEE0AF2C6AC090D032BEC /* RecordingDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1534CA8FFBB61D9F969DDB26 /* RecordingDemo.swift */; };
 		C1E808FBD973FDCDBB6491A9 /* Pipe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A7594412CD555C765D23E9E /* Pipe.swift */; };
+		C27D4247E7A816EFB06DB7FA /* TalkBackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63DDE5D2AF0D3CA3A9273E55 /* TalkBackTests.swift */; };
 		C3E439F29FA25C21368B5A04 /* AddCameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07156A31F0240645EDFB7337 /* AddCameraView.swift */; };
 		C5872DA096E2F53AD6BF5446 /* WatchViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6233C68B5B6A4CD27A6EA712 /* WatchViews.swift */; };
 		C9DC6E933AD97F2E8AEB9E10 /* VideoSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EBFA846FEA5D9152BBD414C /* VideoSurface.swift */; };
@@ -156,6 +158,7 @@
 		601D3F240683D453D82B7FC7 /* StoreMedia.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreMedia.swift; sourceTree = "<group>"; };
 		6233C68B5B6A4CD27A6EA712 /* WatchViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchViews.swift; sourceTree = "<group>"; };
 		633CB5DF6842BBB9EA6B6313 /* CameraTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraTile.swift; sourceTree = "<group>"; };
+		63DDE5D2AF0D3CA3A9273E55 /* TalkBackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkBackTests.swift; sourceTree = "<group>"; };
 		668CE6BA425410789E64E49D /* CamFettiWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamFettiWatchApp.swift; sourceTree = "<group>"; };
 		6BDDAEAB5FF747DEEB66EF40 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		6EAC51ED04D5523F6D92292A /* ConfettiDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfettiDemo.swift; sourceTree = "<group>"; };
@@ -163,6 +166,7 @@
 		6FFBD78987905F15660414FA /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
 		724ADA70DBCBFC3443B2AB14 /* ReolinkClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReolinkClient.swift; sourceTree = "<group>"; };
 		787528C8877F985F3CE71D0E /* AgeText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgeText.swift; sourceTree = "<group>"; };
+		78BEF9D22DD832DCCD0CCC25 /* TalkBack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkBack.swift; sourceTree = "<group>"; };
 		7F52F1D0C9019C8343182E16 /* H26xTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = H26xTests.swift; sourceTree = "<group>"; };
 		849FE83A1817BEDAE6D2A4B9 /* LiveStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveStream.swift; sourceTree = "<group>"; };
 		85A1E813FCAF189A84BA44E0 /* XML.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XML.swift; sourceTree = "<group>"; };
@@ -288,6 +292,7 @@
 				C89BCD10C05F84A04DDDC0B9 /* RealCameraTests.swift */,
 				ED31F5F5BDA9DA7FC28D1EEC /* RecordingSettingsTests.swift */,
 				0FC8811076B9F3E8954930E6 /* ReolinkRecorderTests.swift */,
+				63DDE5D2AF0D3CA3A9273E55 /* TalkBackTests.swift */,
 				415A4E39628C1EA711C696F1 /* ThinginoPlaybackTests.swift */,
 				E8FD96D3C0490FC4CF3A84A8 /* WatchTests.swift */,
 			);
@@ -355,6 +360,7 @@
 				33E7B771925A60BBA2F2553D /* FrameGrabber.swift */,
 				9C253F55BB19D9EF0149F280 /* H26x.swift */,
 				849FE83A1817BEDAE6D2A4B9 /* LiveStream.swift */,
+				78BEF9D22DD832DCCD0CCC25 /* TalkBack.swift */,
 				5EBFA846FEA5D9152BBD414C /* VideoSurface.swift */,
 			);
 			path = Streaming;
@@ -653,6 +659,7 @@
 				5D2DA32F03150354C7D7512A /* RealCameraTests.swift in Sources */,
 				8273BD9F3BD47888F01CC0BD /* RecordingSettingsTests.swift in Sources */,
 				4F0D7F7C895C075F17861A4A /* ReolinkRecorderTests.swift in Sources */,
+				C27D4247E7A816EFB06DB7FA /* TalkBackTests.swift in Sources */,
 				0E205CB95389FBF7838EA186 /* ThinginoPlaybackTests.swift in Sources */,
 				DA5213481329E96C8DA3F7E3 /* WatchTests.swift in Sources */,
 			);
@@ -700,6 +707,7 @@
 				1B4D5A3E69401B1B185B2793 /* SettingsView.swift in Sources */,
 				5D010AFFEF6B4789CFF64288 /* SnapshotEncoder.swift in Sources */,
 				9D87709EFEE07F7DA10E9B21 /* SnapshotFetcher.swift in Sources */,
+				5CD82BF21797094AB69C507E /* TalkBack.swift in Sources */,
 				07294CB8C418160A44A538BB /* Theme.swift in Sources */,
 				4AF0782E442671FE43ADEA45 /* ThinginoClient.swift in Sources */,
 				57DB4F9B002C701F9D9F09A4 /* ThinginoPlayback.swift in Sources */,

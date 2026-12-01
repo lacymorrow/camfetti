@@ -24,6 +24,11 @@ struct CameraScreen: View {
     /// Set once the camera answers like one whose SD card we can read (Reolink).
     @State private var hasRecordings = false
     @State private var playback: PlaybackModel?
+    #if os(iOS)
+    @State private var talk: TalkBack?
+    @State private var talking = Talking.off
+    @State private var mutedBeforeTalk = true
+    #endif
 
     var body: some View {
         ZStack {
@@ -163,6 +168,15 @@ struct CameraScreen: View {
                     .accessibilityLabel("Day and night mode")
                     .accessibilityIdentifier("dayNightMenu")
                 }
+                if camera.kind == .thingino {
+                    Button { toggleTalk() } label: {
+                        ControlIcon(symbol: "mic.fill", active: talking != .off)
+                            .opacity(talking == .connecting ? 0.6 : 1)
+                    }
+                    .disabled(talking == .connecting)
+                    .accessibilityLabel(talking == .off ? "Talk" : "Stop talking")
+                    .accessibilityIdentifier("talkButton")
+                }
                 if PiPController.isSupported {
                     Button { pip.toggle() } label: { ControlIcon(symbol: "pip.enter") }
                         .accessibilityLabel("Picture in Picture")
@@ -283,6 +297,9 @@ struct CameraScreen: View {
     private func begin() {
         #if DEBUG
         defer { if ProcessInfo.processInfo.arguments.contains("-openRecordings") { openPlayback() } }
+        #if os(iOS)
+        defer { if ProcessInfo.processInfo.arguments.contains("-startTalk") { toggleTalk() } }
+        #endif
         #endif
         let s = model.mainStream(for: camera)
         stream = s
@@ -318,6 +335,7 @@ struct CameraScreen: View {
     private func end() {
         hideTask?.cancel()
         #if os(iOS)
+        stopTalk()
         pip.detach()
         #endif
         stream?.stop()
@@ -334,9 +352,58 @@ struct CameraScreen: View {
         hideTask = Task {
             try? await Task.sleep(for: .seconds(Theme.Timing.controlsHide))
             guard !Task.isCancelled else { return }
+            #if os(iOS)
+            if talking != .off { return } // Stop talking stays in reach.
+            #endif
             withAnimation(fade(Theme.Motion.relaxed)) { controlsVisible = false }
         }
     }
+
+    #if os(iOS)
+    enum Talking { case off, connecting, live }
+
+    /// Tap to talk, tap to stop (a toggle, not hold, so Voice Control and Switch Control work).
+    /// Listening pauses while talking so the camera does not echo you back.
+    private func toggleTalk() {
+        if talking != .off { stopTalk(); return }
+        let url = AppModel.addresses(for: camera, url: camera.mainURL).first ?? camera.mainURL
+        let session = TalkBack(url: url, username: camera.username, password: CameraSecrets(id: camera.id).password)
+        talk = session
+        talking = .connecting
+        mutedBeforeTalk = stream?.muted ?? true
+        stream?.muted = true
+        keepControls()
+        Task {
+            do {
+                try await session.start()
+                guard talk === session else { session.stop(); return }
+                talking = .live
+            } catch {
+                guard talk === session else { return }
+                stopTalk()
+                show(Self.talkMessage(error))
+            }
+        }
+    }
+
+    private func stopTalk() {
+        guard talking != .off || talk != nil else { return }
+        talk?.stop()
+        talk = nil
+        if talking != .off { stream?.muted = mutedBeforeTalk }
+        talking = .off
+        keepControls()
+    }
+
+    static func talkMessage(_ error: Error) -> String {
+        switch error as? TalkBack.Failure {
+        case .microphoneDenied: "Allow the microphone in Settings to talk"
+        case .noSpeaker: "This camera has no speaker"
+        case .wrongPassword: "Wrong camera password"
+        default: "Couldn't reach the speaker"
+        }
+    }
+    #endif
 
     private func snapshot() async {
         keepControls()
@@ -392,12 +459,13 @@ enum PanMath {
 
 private struct ControlIcon: View {
     let symbol: String
+    var active = false
     var body: some View {
         Image(systemName: symbol)
             .font(Theme.controlGlyphFont)
             .foregroundStyle(Theme.onVideo)
             .frame(width: Theme.controlSize, height: Theme.controlSize)
-            .background(Theme.controlMaterial, in: Circle())
+            .background(active ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.controlMaterial), in: Circle())
             .environment(\.colorScheme, .dark)
     }
 }

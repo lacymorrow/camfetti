@@ -39,6 +39,8 @@
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>CamFetti looks for cameras on your Wi-Fi and plays their video.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>CamFetti sends your voice to a camera's speaker while you tap Talk.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>CamFetti saves snapshots you take to your photo library.</string>
 	<key>UIApplicationSceneManifest</key>
