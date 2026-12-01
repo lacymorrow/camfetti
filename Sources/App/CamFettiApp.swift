@@ -67,7 +67,7 @@ struct CamFettiApp: App {
                 var input = CameraProber.Input(address: item.address, username: item.user, password: item.pass, name: item.name)
                 input.fallbackToDefaultStream = true // a wrong web password adds the camera view-only, like the add sheet
                 if let result = try? await CameraProber().probe(input) {
-                    store.add(result.camera, password: result.password, apiKey: result.apiKey)
+                    store.add(result.camera, password: result.password, apiKey: result.apiKey, webPassword: result.webPassword)
                 } else {
                     NSLog("seedReal: could not add %@", item.name)
                 }

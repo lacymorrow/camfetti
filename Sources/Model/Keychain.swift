@@ -75,8 +75,15 @@ struct CameraSecrets: Sendable {
         get { Keychain.get("\(id).api") }
         nonmutating set { Keychain.set(newValue, for: "\(id).api") }
     }
+    /// Thingino web page password (the one the person sets on the camera). Kept so other cameras
+    /// that share it can be signed in without asking again.
+    var webPassword: String? {
+        get { Keychain.get("\(id).web") }
+        nonmutating set { Keychain.set(newValue, for: "\(id).web") }
+    }
     func removeAll() {
         Keychain.set(nil, for: "\(id).rtsp")
         Keychain.set(nil, for: "\(id).api")
+        Keychain.set(nil, for: "\(id).web")
     }
 }

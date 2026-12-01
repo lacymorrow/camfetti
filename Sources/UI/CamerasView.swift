@@ -72,6 +72,7 @@ struct CamerasView: View {
         }
         .task {
             finder.start()
+            Task { await model.shareCameraPassword() }
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-openSettings") { showSettings = true }
             let args = ProcessInfo.processInfo.arguments
