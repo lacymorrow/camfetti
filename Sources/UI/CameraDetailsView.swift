@@ -44,11 +44,12 @@ struct CameraDetailsView: View {
                 if needsWebPassword {
                     Section {
                         SecureField("Web password", text: $webPassword)
+                            .textContentType(.password)
                             .accessibilityIdentifier("webPasswordField")
                     } header: {
                         Text("Camera Controls")
                     } footer: {
-                        Text(webError ?? "The password for the camera's web page. It turns on day/night and pan, and CamFetti doesn't keep it.")
+                        Text(webError ?? "The password for the camera's web page. It turns on day/night, recordings and pan, here and on your other Thingino cameras that use it. CamFetti doesn't keep it.")
                             .foregroundStyle(Theme.noteColor(isError: webError != nil))
                     }
                 }
@@ -214,6 +215,7 @@ struct CameraDetailsView: View {
                 CameraSecrets(id: camera.id).apiKey = key
                 PlaybackModel.forgetRefusal(camera.id)
                 camera.canPan = await ThinginoClient(base: base, apiKey: key).hasMotors()
+                shareWebPassword(webPassword)
             } catch ThinginoClient.Failure.wrongPassword {
                 webError = "That password didn't work."
                 return
@@ -229,5 +231,26 @@ struct CameraDetailsView: View {
         model.store.update(camera)
         model.resetStream(camera)
         dismiss()
+    }
+
+    /// Thingino cameras in one home usually share a web password. Once it works here, try it once on
+    /// each other Thingino camera still missing controls, so one entry turns on day/night, recordings
+    /// and pan everywhere. Held in memory for this call only; one attempt per camera, never retried.
+    private func shareWebPassword(_ password: String) {
+        let others = model.store.cameras.filter {
+            $0.kind == .thingino && $0.id != camera.id && CameraSecrets(id: $0.id).apiKey == nil && $0.webBase() != nil
+        }
+        guard !others.isEmpty else { return }
+        Task { @MainActor [model] in
+            for var other in others {
+                guard let base = other.webBase(),
+                      let key = try? await ThinginoClient(base: base).mintAPIKey(password: password) else { continue }
+                CameraSecrets(id: other.id).apiKey = key
+                PlaybackModel.forgetRefusal(other.id)
+                other.canPan = await ThinginoClient(base: base, apiKey: key).hasMotors()
+                model.store.update(other)
+                model.resetStream(other)
+            }
+        }
     }
 }
