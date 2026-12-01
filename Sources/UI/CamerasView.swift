@@ -82,6 +82,12 @@ struct CamerasView: View {
                     model.focused = model.store.cameras.first { $0.name == args[i + 1] }
                 }
             }
+            if let i = args.firstIndex(of: "-openDetails"), i + 1 < args.count {
+                for _ in 0..<120 where model.editing == nil {
+                    try? await Task.sleep(for: .seconds(1))
+                    model.editing = model.store.cameras.first { $0.name == args[i + 1] }
+                }
+            }
             #endif
         }
     }
