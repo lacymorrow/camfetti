@@ -34,22 +34,25 @@ struct CameraDetailsView: View {
                 } footer: {
                     Text("Used when the home address doesn't answer. Any address your phone can reach works, including Tailscale or WireGuard.")
                 }
-                Section {
-                    SecureField("New password", text: $password)
-                } header: {
-                    Text("Password")
-                } footer: {
-                    Text("Leave blank to keep the current one. Update it here if the camera's password changed.")
+                // Thingino: the web password is the only one. Signing in reads the video login from the camera.
+                if camera.kind != .thingino {
+                    Section {
+                        SecureField("New password", text: $password)
+                    } header: {
+                        Text("Password")
+                    } footer: {
+                        Text("Leave blank to keep the current one. Update it here if the camera's password changed.")
+                    }
                 }
                 if needsWebPassword {
                     Section {
-                        SecureField("Web password", text: $webPassword)
+                        SecureField("Camera password", text: $webPassword)
                             .textContentType(.password)
                             .accessibilityIdentifier("webPasswordField")
                     } header: {
-                        Text("Camera Controls")
+                        Text("Password")
                     } footer: {
-                        Text(webError ?? "The password for the camera's web page. It turns on day/night, recordings and pan, here and on your other Thingino cameras that use it. CamFetti doesn't keep it.")
+                        Text(webError ?? "The password you use for the camera's web page. It turns on recordings, night mode and pan, here and on your other cameras that share it. CamFetti doesn't keep it.")
                             .foregroundStyle(Theme.noteColor(isError: webError != nil))
                     }
                 }
@@ -144,7 +147,7 @@ struct CameraDetailsView: View {
         let what = "Records nonstop in short clips and deletes the oldest when the card fills. Changes the camera right away."
         switch phase {
         case .checking: return ("Checking the SD card.", false)
-        case .needsWebPassword: return ("Enter the camera's web password above to control recording.", false)
+        case .needsWebPassword: return ("Enter the camera password above to control recording.", false)
         case .wrongPassword: return ("The camera didn't accept its password. Enter it again above.", true)
         case .noCard: return ("Put a microSD card in the camera to record.", false)
         case .cardTooSmall(let usable, let card):
@@ -214,7 +217,9 @@ struct CameraDetailsView: View {
                 let key = try await ThinginoClient(base: base).mintAPIKey(password: webPassword)
                 CameraSecrets(id: camera.id).apiKey = key
                 PlaybackModel.forgetRefusal(camera.id)
-                camera.canPan = await ThinginoClient(base: base, apiKey: key).hasMotors()
+                let client = ThinginoClient(base: base, apiKey: key)
+                camera.canPan = await client.hasMotors()
+                if let login = try? await client.streamConfig() { Self.adopt(login, into: &camera) }
                 shareWebPassword(webPassword)
             } catch ThinginoClient.Failure.wrongPassword {
                 webError = "That password didn't work."
@@ -233,6 +238,12 @@ struct CameraDetailsView: View {
         dismiss()
     }
 
+    /// The video login comes from the camera's own RTSP settings, so the person never enters it.
+    private static func adopt(_ config: ThinginoClient.StreamConfig, into camera: inout Camera) {
+        camera.username = config.username
+        CameraSecrets(id: camera.id).password = config.password
+    }
+
     /// Thingino cameras in one home usually share a web password. Once it works here, try it once on
     /// each other Thingino camera still missing controls, so one entry turns on day/night, recordings
     /// and pan everywhere. Held in memory for this call only; one attempt per camera, never retried.
@@ -247,7 +258,9 @@ struct CameraDetailsView: View {
                       let key = try? await ThinginoClient(base: base).mintAPIKey(password: password) else { continue }
                 CameraSecrets(id: other.id).apiKey = key
                 PlaybackModel.forgetRefusal(other.id)
-                other.canPan = await ThinginoClient(base: base, apiKey: key).hasMotors()
+                let client = ThinginoClient(base: base, apiKey: key)
+                other.canPan = await client.hasMotors()
+                if let login = try? await client.streamConfig() { Self.adopt(login, into: &other) }
                 model.store.update(other)
                 model.resetStream(other)
             }

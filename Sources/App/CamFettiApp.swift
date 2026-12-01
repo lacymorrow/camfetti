@@ -64,7 +64,8 @@ struct CamFettiApp: App {
               let items = try? JSONDecoder().decode([Item].self, from: data) else { return }
         Task { @MainActor in
             for item in items where !store.contains(host: item.address) {
-                let input = CameraProber.Input(address: item.address, username: item.user, password: item.pass, name: item.name)
+                var input = CameraProber.Input(address: item.address, username: item.user, password: item.pass, name: item.name)
+                input.fallbackToDefaultStream = true // a wrong web password adds the camera view-only, like the add sheet
                 if let result = try? await CameraProber().probe(input) {
                     store.add(result.camera, password: result.password, apiKey: result.apiKey)
                 } else {
