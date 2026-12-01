@@ -199,7 +199,7 @@ struct AddCameraView: View {
                     var camera = result.camera
                     let trimmed = name.trimmingCharacters(in: .whitespaces)
                     if !trimmed.isEmpty { camera.name = trimmed }
-                    model.store.add(camera, password: result.password, apiKey: result.apiKey)
+                    model.store.add(camera, password: result.password, apiKey: result.apiKey, webPassword: result.webPassword)
                     if let brand = picked?.brand, !password.isEmpty {
                         model.lastLogin[brand] = (username, password)
                     }
@@ -226,10 +226,10 @@ struct AddCameraView: View {
             username = known.username
             password = known.password
         }
-        // Fresh Thingino cameras use root / root, and a second one usually shares the first one's
-        // password. One quiet try saves typing; a miss just leaves the field empty.
+        // A second Thingino camera usually shares the first one's password (saved in the Keychain),
+        // and a fresh one uses root. One quiet try saves typing; a miss just leaves the field empty.
         if camera.isThingino {
-            password = known?.password ?? "root"
+            password = model.savedCameraPasswords.first ?? known?.password ?? "root"
             var attempt = input(for: camera)
             attempt.fallbackToDefaultStream = true
             run(attempt, quiet: true)

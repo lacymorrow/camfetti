@@ -1,4 +1,5 @@
 import AVFoundation
+import CryptoKit
 import Foundation
 import Network
 import Observation
@@ -81,6 +82,72 @@ final class AppModel {
     }
 
     /// Drop a stream so the next appearance uses new settings.
+    // MARK: Thingino camera password
+
+    /// Web passwords saved for Thingino cameras, without repeats.
+    var savedCameraPasswords: [String] {
+        var seen = Set<String>()
+        return store.cameras.filter { $0.kind == .thingino }
+            .compactMap { CameraSecrets(id: $0.id).webPassword }
+            .filter { seen.insert($0).inserted }
+    }
+
+    /// Signs a Thingino camera in with its web password: mints the API key, reads the video login and
+    /// motors from the camera, and saves all of it. Returns the updated camera; the caller stores it.
+    func signIn(_ camera: Camera, webPassword: String) async throws -> Camera {
+        guard let base = camera.webBase() else { throw ThinginoClient.Failure.notThingino }
+        let key = try await ThinginoClient(base: base).mintAPIKey(password: webPassword)
+        let secrets = CameraSecrets(id: camera.id)
+        secrets.apiKey = key
+        secrets.webPassword = webPassword
+        PlaybackModel.forgetRefusal(camera.id)
+        var signed = camera
+        let client = ThinginoClient(base: base, apiKey: key)
+        signed.canPan = await client.hasMotors()
+        if let login = try? await client.streamConfig() {
+            signed.username = login.username
+            secrets.password = login.password
+        }
+        return signed
+    }
+
+    /// Thingino cameras in one home usually share a password. Each camera still missing controls gets
+    /// each saved password tried once, ever: a rejected password is never sent to that camera again.
+    func shareCameraPassword() async {
+        let passwords = savedCameraPasswords
+        guard !passwords.isEmpty else { return }
+        for camera in store.cameras where camera.kind == .thingino && CameraSecrets(id: camera.id).apiKey == nil {
+            for password in passwords where !Self.wasRejected(password, by: camera.id) {
+                do {
+                    let signed = try await signIn(camera, webPassword: password)
+                    store.update(signed)
+                    resetStream(signed)
+                    break
+                } catch ThinginoClient.Failure.wrongPassword {
+                    Self.markRejected(password, by: camera.id)
+                } catch {
+                    break // unreachable right now; try again next launch
+                }
+            }
+        }
+    }
+
+    private static let rejectedKey = "rejectedCameraPasswords"
+
+    private static func fingerprint(_ password: String, _ id: UUID) -> String {
+        SHA256.hash(data: Data("\(id)|\(password)".utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func wasRejected(_ password: String, by id: UUID) -> Bool {
+        (UserDefaults.standard.stringArray(forKey: rejectedKey) ?? []).contains(fingerprint(password, id))
+    }
+
+    private static func markRejected(_ password: String, by id: UUID) {
+        var list = UserDefaults.standard.stringArray(forKey: rejectedKey) ?? []
+        list.append(fingerprint(password, id))
+        UserDefaults.standard.set(list, forKey: rejectedKey)
+    }
+
     func resetStream(_ camera: Camera) {
         gridStreams[camera.id]?.stop()
         gridStreams[camera.id] = nil

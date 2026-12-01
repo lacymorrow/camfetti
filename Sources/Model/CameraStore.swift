@@ -18,10 +18,11 @@ final class CameraStore {
         load()
     }
 
-    func add(_ camera: Camera, password: String?, apiKey: String? = nil) {
+    func add(_ camera: Camera, password: String?, apiKey: String? = nil, webPassword: String? = nil) {
         let secrets = CameraSecrets(id: camera.id)
         secrets.password = password
         if let apiKey { secrets.apiKey = apiKey }
+        if let webPassword { secrets.webPassword = webPassword }
         if let i = cameras.firstIndex(where: { $0.id == camera.id }) {
             cameras[i] = camera
         } else {

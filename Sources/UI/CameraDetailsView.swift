@@ -52,7 +52,7 @@ struct CameraDetailsView: View {
                     } header: {
                         Text("Password")
                     } footer: {
-                        Text(webError ?? "The password you use for the camera's web page. It turns on recordings, night mode and pan, here and on your other cameras that share it. CamFetti doesn't keep it.")
+                        Text(webError ?? "The password you use for the camera's web page. It turns on recordings, night mode and pan, here and on your other cameras that share it. Saved in your Keychain.")
                             .foregroundStyle(Theme.noteColor(isError: webError != nil))
                     }
                 }
@@ -212,15 +212,9 @@ struct CameraDetailsView: View {
     private func save() async {
         saving = true
         defer { saving = false }
-        if !webPassword.isEmpty, let base = camera.webBase() {
+        if !webPassword.isEmpty {
             do {
-                let key = try await ThinginoClient(base: base).mintAPIKey(password: webPassword)
-                CameraSecrets(id: camera.id).apiKey = key
-                PlaybackModel.forgetRefusal(camera.id)
-                let client = ThinginoClient(base: base, apiKey: key)
-                camera.canPan = await client.hasMotors()
-                if let login = try? await client.streamConfig() { Self.adopt(login, into: &camera) }
-                shareWebPassword(webPassword)
+                camera = try await model.signIn(camera, webPassword: webPassword)
             } catch ThinginoClient.Failure.wrongPassword {
                 webError = "That password didn't work."
                 return
@@ -235,35 +229,7 @@ struct CameraDetailsView: View {
         }
         model.store.update(camera)
         model.resetStream(camera)
+        if !webPassword.isEmpty { Task { await model.shareCameraPassword() } }
         dismiss()
-    }
-
-    /// The video login comes from the camera's own RTSP settings, so the person never enters it.
-    private static func adopt(_ config: ThinginoClient.StreamConfig, into camera: inout Camera) {
-        camera.username = config.username
-        CameraSecrets(id: camera.id).password = config.password
-    }
-
-    /// Thingino cameras in one home usually share a web password. Once it works here, try it once on
-    /// each other Thingino camera still missing controls, so one entry turns on day/night, recordings
-    /// and pan everywhere. Held in memory for this call only; one attempt per camera, never retried.
-    private func shareWebPassword(_ password: String) {
-        let others = model.store.cameras.filter {
-            $0.kind == .thingino && $0.id != camera.id && CameraSecrets(id: $0.id).apiKey == nil && $0.webBase() != nil
-        }
-        guard !others.isEmpty else { return }
-        Task { @MainActor [model] in
-            for var other in others {
-                guard let base = other.webBase(),
-                      let key = try? await ThinginoClient(base: base).mintAPIKey(password: password) else { continue }
-                CameraSecrets(id: other.id).apiKey = key
-                PlaybackModel.forgetRefusal(other.id)
-                let client = ThinginoClient(base: base, apiKey: key)
-                other.canPan = await client.hasMotors()
-                if let login = try? await client.streamConfig() { Self.adopt(login, into: &other) }
-                model.store.update(other)
-                model.resetStream(other)
-            }
-        }
     }
 }

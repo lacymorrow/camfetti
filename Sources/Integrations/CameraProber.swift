@@ -15,6 +15,8 @@ struct CameraProber: Sendable {
         var camera: Camera
         var password: String?
         var apiKey: String?
+        /// Thingino web password that minted `apiKey`.
+        var webPassword: String?
     }
 
     struct Input: Sendable {
@@ -94,7 +96,7 @@ struct CameraProber: Sendable {
         var camera = Camera(name: input.name ?? host, kind: .thingino, host: host, mainURL: main, subURL: sub,
                             username: config.username, httpPort: httpPort, streamer: input.streamer)
         camera.canPan = await client.hasMotors()
-        return Result(camera: camera, password: config.password, apiKey: key)
+        return Result(camera: camera, password: config.password, apiKey: key, webPassword: input.password)
     }
 
     /// View-only Thingino: default stream login, no API key.
