@@ -76,6 +76,7 @@ targets:
           - _rtsp._tcp
           - _rtsps._tcp
         NSPhotoLibraryAddUsageDescription: CamFetti saves snapshots you take to your photo library.
+        NSMicrophoneUsageDescription: CamFetti sends your voice to a camera's speaker while you tap Talk.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
           NSAllowsLocalNetworking: true
