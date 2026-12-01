@@ -400,6 +400,10 @@ struct CameraScreen: View {
         case .microphoneDenied: "Allow the microphone in Settings to talk"
         case .noSpeaker: "This camera has no speaker"
         case .wrongPassword: "Wrong camera password"
+        case let .microphone(code):
+            // TestFlight builds show the code so a failure on a real phone can be traced.
+            Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt"
+                ? "Couldn't start the microphone (\(code))" : "Couldn't start the microphone"
         default: "Couldn't reach the speaker"
         }
     }
