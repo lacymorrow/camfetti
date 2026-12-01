@@ -70,6 +70,7 @@
 		C9DC6E933AD97F2E8AEB9E10 /* VideoSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EBFA846FEA5D9152BBD414C /* VideoSurface.swift */; };
 		CFA4B48BE6BB012D28A4C284 /* RecordingSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90BE16635F0681DBB4E8BA47 /* RecordingSettings.swift */; };
 		D8918D725295901C75543118 /* ReolinkRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9456D08A69F1ACF7C43F0617 /* ReolinkRecorder.swift */; };
+		D9A1459332839FD591FA60EA /* AudioOutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0643BC2EE0F2BEF6DB8F8F5 /* AudioOutTests.swift */; };
 		DA5213481329E96C8DA3F7E3 /* WatchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8FD96D3C0490FC4CF3A84A8 /* WatchTests.swift */; };
 		DCF54DE62068BCB14C5DFDDF /* AwayMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = C111EA1D9446454727EA81DF /* AwayMenu.swift */; platformFilters = (macos, ); };
 		DE91A7C4078DCBF5E113DC73 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C796516D06463C0715479659 /* AppModel.swift */; };
@@ -181,6 +182,7 @@
 		A359E92CC51D69183AADB7FB /* PlaybackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackView.swift; sourceTree = "<group>"; };
 		A4F7403C05BC8DDA4DE0293D /* IntegrationClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntegrationClientTests.swift; sourceTree = "<group>"; };
 		AFEFF4F171582E8264A0B1AB /* CameraScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraScreen.swift; sourceTree = "<group>"; };
+		B0643BC2EE0F2BEF6DB8F8F5 /* AudioOutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioOutTests.swift; sourceTree = "<group>"; };
 		B0BA3AB95D84E9C3A740A3B2 /* SnapshotFetcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnapshotFetcher.swift; sourceTree = "<group>"; };
 		B1C2201E875E07C0BF20E0C0 /* ThinginoPlayback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThinginoPlayback.swift; sourceTree = "<group>"; };
 		B2BECAB3CBB1221AC7FF436C /* OnvifClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnvifClient.swift; sourceTree = "<group>"; };
@@ -278,6 +280,7 @@
 		2E6A00AEFA7302C0E3FD7BBD /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				B0643BC2EE0F2BEF6DB8F8F5 /* AudioOutTests.swift */,
 				7F52F1D0C9019C8343182E16 /* H26xTests.swift */,
 				A4F7403C05BC8DDA4DE0293D /* IntegrationClientTests.swift */,
 				893849674B70015061665239 /* ModelTests.swift */,
@@ -642,6 +645,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D9A1459332839FD591FA60EA /* AudioOutTests.swift in Sources */,
 				EC4D83D0C7557F1FF5451379 /* H26xTests.swift in Sources */,
 				288A41E0E17A8BF9778F6CAA /* IntegrationClientTests.swift in Sources */,
 				7F3A94DAC92F590B7228EA45 /* ModelTests.swift in Sources */,
@@ -804,7 +808,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.2.2;
+				MARKETING_VERSION = 1.2.3;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -885,7 +889,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.2.2;
+				MARKETING_VERSION = 1.2.3;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
