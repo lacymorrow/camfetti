@@ -34,7 +34,33 @@ final class AudioOut: @unchecked Sendable {
 
     func enqueue(_ data: Data) {
         lock.lock(); defer { lock.unlock() }
-        guard !muted, let converter, let inputFormat, let node else { return }
+        guard !muted else { return }
+        if case .aac = codec {
+            for packet in Self.rawAAC(data) { enqueueLocked(packet) }
+        } else {
+            enqueueLocked(data)
+        }
+    }
+
+    /// Thingino's prudynt sends each AAC frame with its ADTS header still on, which the
+    /// decoder rejects. Strips ADTS headers (one or more frames per packet); raw AAC passes through.
+    static func rawAAC(_ data: Data) -> [Data] {
+        let bytes = [UInt8](data)
+        guard bytes.count >= 7, bytes[0] == 0xFF, bytes[1] & 0xF6 == 0xF0 else { return [data] }
+        var packets: [Data] = []
+        var i = 0
+        while i + 7 <= bytes.count, bytes[i] == 0xFF, bytes[i + 1] & 0xF6 == 0xF0 {
+            let length = (Int(bytes[i + 3] & 0x03) << 11) | (Int(bytes[i + 4]) << 3) | (Int(bytes[i + 5]) >> 5)
+            let header = bytes[i + 1] & 0x01 == 1 ? 7 : 9
+            guard length > header, i + length <= bytes.count else { break }
+            packets.append(Data(bytes[(i + header)..<(i + length)]))
+            i += length
+        }
+        return packets
+    }
+
+    private func enqueueLocked(_ data: Data) {
+        guard !data.isEmpty, let converter, let inputFormat, let node else { return }
         guard let out = AVAudioPCMBuffer(pcmFormat: converter.outputFormat, frameCapacity: 4096) else { return }
         let input: AVAudioBuffer
         if case .aac = codec {
