@@ -107,6 +107,8 @@ enum TalkBackWire {
 final class TalkBack {
     enum Failure: Error, Equatable {
         case microphoneDenied, noSpeaker, wrongPassword, unreachable
+        /// The camera answered but the phone's microphone would not start. Carries the OSStatus/NSError code.
+        case microphone(Int)
     }
 
     private let url: String
@@ -129,7 +131,7 @@ final class TalkBack {
             try await microphone.start(into: link)
         } catch {
             stop()
-            throw Failure.unreachable
+            throw (error as? Failure) ?? Failure.microphone((error as NSError).code)
         }
     }
 
@@ -171,38 +173,46 @@ private final class Microphone: @unchecked Sendable {
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .mixWithOthers, .allowBluetoothHFP])
         try session.setActive(true)
+        guard session.isInputAvailable else { throw TalkBack.Failure.microphone(-1) }
         let engine = AVAudioEngine()
         let input = engine.inputNode
-        let inFormat = input.outputFormat(forBus: 0)
-        guard inFormat.sampleRate > 0,
-              let outFormat = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: TalkBackWire.sampleRate,
-                                            channels: 1, interleaved: true),
-              let converter = AVAudioConverter(from: inFormat, to: outFormat) else { throw TalkBack.Failure.unreachable }
-        Self.installTap(on: input, from: inFormat, to: outFormat, converter: converter, packetizer: Packetizer(link: link))
+        // Tap with the hardware format (nil) and build the converter from the first real buffer.
+        // Asking the node for its format right after switching from .playback can return a stale,
+        // unusable format on a device, so nothing here depends on it.
+        let resampler = Resampler(packetizer: Packetizer(link: link))
+        input.installTap(onBus: 0, bufferSize: 1024, format: nil) { @Sendable buffer, _ in resampler.push(buffer) }
         engine.prepare()
         do { try engine.start() } catch { input.removeTap(onBus: 0); throw error }
         self.engine = engine
     }
+}
 
-    /// Nonisolated so the tap block does not inherit the main actor; it runs on the audio thread.
-    private static func installTap(on input: AVAudioInputNode, from inFormat: AVAudioFormat, to outFormat: AVAudioFormat,
-                                               converter: AVAudioConverter, packetizer: Packetizer) {
-        nonisolated(unsafe) let converter = converter
-        input.installTap(onBus: 0, bufferSize: 1024, format: inFormat) { @Sendable buffer, _ in
-            let ratio = TalkBackWire.sampleRate / inFormat.sampleRate
-            let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 32
-            guard let out = AVAudioPCMBuffer(pcmFormat: outFormat, frameCapacity: capacity) else { return }
-            nonisolated(unsafe) var fed = false
-            var error: NSError?
-            converter.convert(to: out, error: &error) { _, status in
-                if fed { status.pointee = .noDataNow; return nil }
-                fed = true
-                status.pointee = .haveData
-                return buffer
-            }
-            guard error == nil, out.frameLength > 0, let samples = out.int16ChannelData?[0] else { return }
-            packetizer.push(Array(UnsafeBufferPointer(start: samples, count: Int(out.frameLength))))
+/// Converts mic buffers (whatever the hardware gives) to 8 kHz mono Int16. Runs on the audio tap thread.
+private final class Resampler: @unchecked Sendable {
+    private let packetizer: Packetizer
+    private let outFormat = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: TalkBackWire.sampleRate,
+                                          channels: 1, interleaved: true)!
+    private var converter: AVAudioConverter?
+
+    init(packetizer: Packetizer) { self.packetizer = packetizer }
+
+    func push(_ buffer: AVAudioPCMBuffer) {
+        let inFormat = buffer.format
+        guard inFormat.sampleRate > 0, buffer.frameLength > 0 else { return }
+        if converter?.inputFormat != inFormat { converter = AVAudioConverter(from: inFormat, to: outFormat) }
+        guard let converter else { return }
+        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * TalkBackWire.sampleRate / inFormat.sampleRate) + 32
+        guard let out = AVAudioPCMBuffer(pcmFormat: outFormat, frameCapacity: capacity) else { return }
+        nonisolated(unsafe) var fed = false
+        var error: NSError?
+        converter.convert(to: out, error: &error) { _, status in
+            if fed { status.pointee = .noDataNow; return nil }
+            fed = true
+            status.pointee = .haveData
+            return buffer
         }
+        guard error == nil, out.frameLength > 0, let samples = out.int16ChannelData?[0] else { return }
+        packetizer.push(Array(UnsafeBufferPointer(start: samples, count: Int(out.frameLength))))
     }
 }
 
