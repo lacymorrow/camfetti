@@ -20,6 +20,8 @@ enum Theme {
     static let videoBackground = Color.black
     /// Text and controls drawn over video.
     static let onVideo = Color.white
+    /// Quiets the picture behind a problem message so the words stay readable.
+    static let statusDim = Color.black.opacity(0.45)
     /// Dark gradient under a tile's name so white text stays readable on any picture.
     static let scrim = LinearGradient(colors: [.clear, .black.opacity(0.65)], startPoint: .top, endPoint: .bottom)
     /// Status that is neither good nor bad: off, waiting, connecting.
@@ -62,6 +64,9 @@ enum Theme {
 
     /// Camera tiles are always 16:9.
     static let tileAspect: CGFloat = 16.0 / 9.0
+    /// The live picture on the add sheet's sign-in screen: big enough to recognize the view,
+    /// small enough that the password field stays above the keyboard.
+    static let signInPreviewHeight: CGFloat = 170
     /// Smallest tile before the grid drops a column.
     static let tileMinWidth: CGFloat = {
         #if os(macOS)

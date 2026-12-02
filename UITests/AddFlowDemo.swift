@@ -1,0 +1,77 @@
+import XCTest
+
+/// Every state of signing in to a found camera, on one screen. Needs the rig (rig/start.sh), whose
+/// fake Thingino "Rig Porch" takes root. Skipped unless TEST_RUNNER_CAMFETTI_ADDFLOW names a folder for the PNGs.
+final class AddFlowDemo: XCTestCase {
+    override func setUp() { continueAfterFailure = false }
+
+    @MainActor
+    func testSavedPasswordShowsPictureInPlace() throws {
+        guard let out = ProcessInfo.processInfo.environment["CAMFETTI_ADDFLOW"] else { throw XCTSkip("add flow shots not requested") }
+        let app = openRigPorch()
+        shot(out, "1-trying-saved")
+        let add = app.buttons["saveCameraButton"]
+        XCTAssertTrue(add.waitForExistence(timeout: 20), "the default password works, so Add Camera is ready")
+        sleep(3)
+        XCTAssertTrue(app.secureTextFields["passwordField"].exists, "still on the sign-in screen")
+        shot(out, "2-quiet-success-preview")
+    }
+
+    @MainActor
+    func testTypingIsNeverInterrupted() throws {
+        guard let out = ProcessInfo.processInfo.environment["CAMFETTI_ADDFLOW"] else { throw XCTSkip("add flow shots not requested") }
+        let app = openRigPorch()
+        let field = app.secureTextFields["passwordField"]
+        field.tap()
+        clear(field)
+        field.typeText("wrong")
+        shot(out, "3-typing-while-saved-tried")
+        // The saved password comes back good mid-typing: the picture shows, the field and screen stay.
+        XCTAssertTrue(app.staticTexts["Tap Check Password to use this password instead."].waitForExistence(timeout: 20))
+        sleep(3)
+        field.typeText("pass")
+        shot(out, "4-preview-while-typing")
+
+        app.buttons["connectButton"].tap()
+        usleep(800_000)
+        shot(out, "5-checking")
+        XCTAssertTrue(app.staticTexts["That password didn't work."].waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["connectButton"].isEnabled, "a refused password can't be sent again")
+        shot(out, "6-wrong-password")
+
+        field.tap()
+        clear(field)
+        field.typeText("root")
+        XCTAssertTrue(app.buttons["saveCameraButton"].waitForExistence(timeout: 5))
+        shot(out, "7-verified")
+        app.buttons["saveCameraButton"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["tile-Rig Porch"].firstMatch.waitForExistence(timeout: 10))
+        sleep(2)
+        shot(out, "8-added")
+    }
+
+    @MainActor
+    private func openRigPorch() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetForTesting", "-slowProbe", "5"]
+        app.launch()
+        XCTAssertTrue(app.buttons["emptyAddButton"].waitForExistence(timeout: 10))
+        app.buttons["emptyAddButton"].tap()
+        let porch = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Rig Porch'")).firstMatch
+        XCTAssertTrue(porch.waitForExistence(timeout: 20), "the rig announces Rig Porch over Bonjour")
+        porch.tap()
+        XCTAssertTrue(app.secureTextFields["passwordField"].waitForExistence(timeout: 5))
+        return app
+    }
+
+    @MainActor
+    private func clear(_ field: XCUIElement) {
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 24))
+    }
+
+    @MainActor
+    private func shot(_ out: String, _ name: String) {
+        let png = XCUIScreen.main.screenshot().pngRepresentation
+        try? png.write(to: URL(fileURLWithPath: out).appendingPathComponent("\(name).png"))
+    }
+}

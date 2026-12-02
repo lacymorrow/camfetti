@@ -64,12 +64,15 @@
 		A51BA7082D2171D26A604157 /* DeviceInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91FAFC7DFC25E8BD0AEA51C7 /* DeviceInfo.swift */; platformFilters = (macos, ); };
 		ABD4283106197A5E297A60AC /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AABC52D50A0B17BAF6EBEFB /* Theme.swift */; };
 		AC914AA0B875E18CA88FCB21 /* AudioOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3447670B2BB555F88ABA85A7 /* AudioOut.swift */; };
+		B312889890694586E2629A5C /* CameraStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0870A5676887E328863CB235 /* CameraStatus.swift */; };
+		B6CFFA4F019366BB6D5F3CC9 /* SignInCheckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB4605D2DB12E04E98C2A1B7 /* SignInCheckTests.swift */; };
 		B868AC0A747BA9C8FFB9FCCF /* Compat.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC404E0CF52274043214D619 /* Compat.swift */; };
 		C07DEE0AF2C6AC090D032BEC /* RecordingDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1534CA8FFBB61D9F969DDB26 /* RecordingDemo.swift */; };
 		C1E808FBD973FDCDBB6491A9 /* Pipe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A7594412CD555C765D23E9E /* Pipe.swift */; };
 		C27D4247E7A816EFB06DB7FA /* TalkBackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63DDE5D2AF0D3CA3A9273E55 /* TalkBackTests.swift */; };
 		C342F07508D00870F5F065F8 /* FormatCardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5F03E04C3D72D9F1611A41B /* FormatCardTests.swift */; };
 		C3E439F29FA25C21368B5A04 /* AddCameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07156A31F0240645EDFB7337 /* AddCameraView.swift */; };
+		C40738CD6FC583113C22ED3A /* AddFlowDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FBE90B5CD46437B7A2A070A /* AddFlowDemo.swift */; };
 		C5872DA096E2F53AD6BF5446 /* WatchViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6233C68B5B6A4CD27A6EA712 /* WatchViews.swift */; };
 		C9DC6E933AD97F2E8AEB9E10 /* VideoSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EBFA846FEA5D9152BBD414C /* VideoSurface.swift */; };
 		CFA4B48BE6BB012D28A4C284 /* RecordingSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90BE16635F0681DBB4E8BA47 /* RecordingSettings.swift */; };
@@ -81,6 +84,7 @@
 		E1E6A8F7A197FAF484BBEE50 /* AwayConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DE442F00254689461024956 /* AwayConfig.swift */; };
 		E637D4205ECF2B1558C5B650 /* StoreMedia.swift in Sources */ = {isa = PBXBuildFile; fileRef = 601D3F240683D453D82B7FC7 /* StoreMedia.swift */; };
 		EC4D83D0C7557F1FF5451379 /* H26xTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F52F1D0C9019C8343182E16 /* H26xTests.swift */; };
+		EC748402BC09CF0D02C9C539 /* SignInCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76F44A8C987ADE1699B3E943 /* SignInCheck.swift */; };
 		ED555B9BBA6757CD30BEBD3E /* FoundCameras.swift in Sources */ = {isa = PBXBuildFile; fileRef = 486AD176095C879BF06DE89E /* FoundCameras.swift */; };
 		F00E3F7034BF1EBDBDB5A7F5 /* WatchCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F9BA05D99981CC8D23BFDCF /* WatchCache.swift */; };
 		F010C86C015B8F57C6C4322B /* PlaybackModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AEE8632AA2DD8A584AEF91E /* PlaybackModel.swift */; };
@@ -132,6 +136,7 @@
 /* Begin PBXFileReference section */
 		011F8B7EEC94B263392E9256 /* BrandTemplates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandTemplates.swift; sourceTree = "<group>"; };
 		07156A31F0240645EDFB7337 /* AddCameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddCameraView.swift; sourceTree = "<group>"; };
+		0870A5676887E328863CB235 /* CameraStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraStatus.swift; sourceTree = "<group>"; };
 		0B52B63D95B26A84DB3A6E72 /* CamFettiTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = CamFettiTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		0B84AC2A1D148FA67883099D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		0FC8811076B9F3E8954930E6 /* ReolinkRecorderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReolinkRecorderTests.swift; sourceTree = "<group>"; };
@@ -153,6 +158,7 @@
 		42D66E4C996C519493F0828E /* WatchModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchModel.swift; sourceTree = "<group>"; };
 		4822A36727DC110B173E7526 /* OnboardingDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingDemo.swift; sourceTree = "<group>"; };
 		486AD176095C879BF06DE89E /* FoundCameras.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FoundCameras.swift; sourceTree = "<group>"; };
+		4FBE90B5CD46437B7A2A070A /* AddFlowDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddFlowDemo.swift; sourceTree = "<group>"; };
 		531BA091864AFBA41BEDD472 /* ThinginoClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThinginoClient.swift; sourceTree = "<group>"; };
 		56721688A90AAC6E2162BB39 /* CamFetti.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = CamFetti.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5823564C3BCA513DF90138DA /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -167,6 +173,7 @@
 		6F9BA05D99981CC8D23BFDCF /* WatchCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCache.swift; sourceTree = "<group>"; };
 		6FFBD78987905F15660414FA /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
 		724ADA70DBCBFC3443B2AB14 /* ReolinkClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReolinkClient.swift; sourceTree = "<group>"; };
+		76F44A8C987ADE1699B3E943 /* SignInCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInCheck.swift; sourceTree = "<group>"; };
 		787528C8877F985F3CE71D0E /* AgeText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgeText.swift; sourceTree = "<group>"; };
 		78BEF9D22DD832DCCD0CCC25 /* TalkBack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkBack.swift; sourceTree = "<group>"; };
 		7F52F1D0C9019C8343182E16 /* H26xTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = H26xTests.swift; sourceTree = "<group>"; };
@@ -194,6 +201,7 @@
 		B2BECAB3CBB1221AC7FF436C /* OnvifClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnvifClient.swift; sourceTree = "<group>"; };
 		B659C12DE050DB075EBCF847 /* WatchProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchProtocol.swift; sourceTree = "<group>"; };
 		B75082F3D5CDF028D2305591 /* FormatDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormatDemo.swift; sourceTree = "<group>"; };
+		BB4605D2DB12E04E98C2A1B7 /* SignInCheckTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInCheckTests.swift; sourceTree = "<group>"; };
 		BDD13A76821ACBB47B939768 /* AwayTunnel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AwayTunnel.swift; sourceTree = "<group>"; };
 		C111EA1D9446454727EA81DF /* AwayMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AwayMenu.swift; sourceTree = "<group>"; };
 		C796516D06463C0715479659 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
@@ -297,6 +305,7 @@
 				C89BCD10C05F84A04DDDC0B9 /* RealCameraTests.swift */,
 				ED31F5F5BDA9DA7FC28D1EEC /* RecordingSettingsTests.swift */,
 				0FC8811076B9F3E8954930E6 /* ReolinkRecorderTests.swift */,
+				BB4605D2DB12E04E98C2A1B7 /* SignInCheckTests.swift */,
 				63DDE5D2AF0D3CA3A9273E55 /* TalkBackTests.swift */,
 				415A4E39628C1EA711C696F1 /* ThinginoPlaybackTests.swift */,
 				E8FD96D3C0490FC4CF3A84A8 /* WatchTests.swift */,
@@ -339,12 +348,14 @@
 				07156A31F0240645EDFB7337 /* AddCameraView.swift */,
 				9983C4B9129DBB1AD603F4D6 /* CameraDetailsView.swift */,
 				AFEFF4F171582E8264A0B1AB /* CameraScreen.swift */,
+				0870A5676887E328863CB235 /* CameraStatus.swift */,
 				E0C4BCD17F6BB08B17863301 /* CamerasView.swift */,
 				633CB5DF6842BBB9EA6B6313 /* CameraTile.swift */,
 				D7CA0E61DF03520D67AF8A28 /* CameraWindow.swift */,
 				486AD176095C879BF06DE89E /* FoundCameras.swift */,
 				A359E92CC51D69183AADB7FB /* PlaybackView.swift */,
 				6BDDAEAB5FF747DEEB66EF40 /* SettingsView.swift */,
+				76F44A8C987ADE1699B3E943 /* SignInCheck.swift */,
 				2AABC52D50A0B17BAF6EBEFB /* Theme.swift */,
 			);
 			path = UI;
@@ -393,6 +404,7 @@
 		CF3D7DD9397CE44A3F9A9D87 /* UITests */ = {
 			isa = PBXGroup;
 			children = (
+				4FBE90B5CD46437B7A2A070A /* AddFlowDemo.swift */,
 				3C28DD3DDB5819A404A7644D /* CamFettiUITests.swift */,
 				6EAC51ED04D5523F6D92292A /* ConfettiDemo.swift */,
 				B75082F3D5CDF028D2305591 /* FormatDemo.swift */,
@@ -626,6 +638,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C40738CD6FC583113C22ED3A /* AddFlowDemo.swift in Sources */,
 				913F76E12F8D50D543468A5A /* CamFettiUITests.swift in Sources */,
 				F5D5AABB86CD31B308495B46 /* ConfettiDemo.swift in Sources */,
 				3F3C15DCB2CBA5B7208C1A3E /* FormatDemo.swift in Sources */,
@@ -667,6 +680,7 @@
 				5D2DA32F03150354C7D7512A /* RealCameraTests.swift in Sources */,
 				8273BD9F3BD47888F01CC0BD /* RecordingSettingsTests.swift in Sources */,
 				4F0D7F7C895C075F17861A4A /* ReolinkRecorderTests.swift in Sources */,
+				B6CFFA4F019366BB6D5F3CC9 /* SignInCheckTests.swift in Sources */,
 				C27D4247E7A816EFB06DB7FA /* TalkBackTests.swift in Sources */,
 				0E205CB95389FBF7838EA186 /* ThinginoPlaybackTests.swift in Sources */,
 				DA5213481329E96C8DA3F7E3 /* WatchTests.swift in Sources */,
@@ -693,6 +707,7 @@
 				1AE8E461FB56167F0E409704 /* CameraFinder.swift in Sources */,
 				0A89701D5CF1603D4A6021B8 /* CameraProber.swift in Sources */,
 				17E54E35542944DA6DA2DFA6 /* CameraScreen.swift in Sources */,
+				B312889890694586E2629A5C /* CameraStatus.swift in Sources */,
 				8260143BA6A12DA146AF9F86 /* CameraStore.swift in Sources */,
 				3041A6A0C77B7BB975785E9E /* CameraTile.swift in Sources */,
 				371FE9A3E782AD05B4C219C6 /* CameraWindow.swift in Sources */,
@@ -713,6 +728,7 @@
 				1FFB9D38F081027E1B350D2E /* ReolinkClient.swift in Sources */,
 				D8918D725295901C75543118 /* ReolinkRecorder.swift in Sources */,
 				1B4D5A3E69401B1B185B2793 /* SettingsView.swift in Sources */,
+				EC748402BC09CF0D02C9C539 /* SignInCheck.swift in Sources */,
 				5D010AFFEF6B4789CFF64288 /* SnapshotEncoder.swift in Sources */,
 				9D87709EFEE07F7DA10E9B21 /* SnapshotFetcher.swift in Sources */,
 				5CD82BF21797094AB69C507E /* TalkBack.swift in Sources */,

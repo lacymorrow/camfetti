@@ -17,13 +17,13 @@ struct CameraTile: View {
             .overlay {
                 if let data = stream?.thumbnail, let image = Image(imageData: data) {
                     image.resizable().scaledToFill()
-                        .opacity(stream?.phase == .live ? 1 : Theme.placeholderOpacityTile)
+                        .opacity(isLive ? 1 : Theme.placeholderOpacityTile)
                 }
             }
             .overlay {
                 if let stream {
                     VideoSurface(stream: stream)
-                        .opacity(stream.phase == .live ? 1 : 0)
+                        .opacity(isLive ? 1 : 0)
                 }
             }
             .overlay { overlay }
@@ -69,79 +69,45 @@ struct CameraTile: View {
         s.start()
     }
 
+    private var status: CameraStatus {
+        #if DEBUG
+        if let pinned = CameraStatus.debugOverride(for: camera.name) { return pinned }
+        #endif
+        return CameraStatus.of(stream?.phase, stuck: stuck, hasAwayHost: camera.awayHost != nil)
+    }
+
     private var statusWords: String {
-        switch stream?.phase {
-        case .live: "live"
-        case .connecting: stuck ? "can't reach camera" : "connecting"
-        case .reconnecting: "reconnecting"
-        case .failed(.wrongPassword): "wrong password"
-        case .failed: "no video"
-        default: "paused"
-        }
+        if stream?.phase == .live { return "live" }
+        if status == .connecting { return "connecting" }
+        return status.words?.lowercased() ?? "paused"
     }
 
-    @ViewBuilder private var overlay: some View {
-        if !compact {
-            VStack {
-                Spacer()
-                HStack(spacing: Theme.Space.xs) {
-                    Text(camera.name)
-                        .font(Theme.tileLabelFont)
-                        .lineLimit(1)
-                    Spacer(minLength: 4)
-                    if stream?.phase == .reconnecting {
-                        Text("Reconnecting").font(Theme.tileDetailFont)
-                    }
+    /// The status sits in the picture above the name bar, so the two can never overlap.
+    private var overlay: some View {
+        VStack(spacing: 0) {
+            CameraStatusView(status: status, size: compact ? .compact : .tile) { action in
+                switch action {
+                case .retry: stream?.retry()
+                case .signIn: model.editing = camera
                 }
-                .foregroundStyle(Theme.onVideo)
-                .padding(.horizontal, Theme.Space.snug)
-                .padding(.vertical, Theme.Space.xs)
-                .background(Theme.scrim)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if !compact {
+                Text(camera.name)
+                    .font(Theme.tileLabelFont)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .foregroundStyle(Theme.onVideo)
+                    .padding(.horizontal, Theme.Space.snug)
+                    .padding(.vertical, Theme.Space.xs)
+                    .background(hasProblem ? AnyShapeStyle(Color.clear) : AnyShapeStyle(Theme.scrim))
             }
         }
-        switch stream?.phase {
-        case .connecting, .reconnecting:
-            if stuck {
-                TileMessage(text: camera.awayHost == nil ? "Can't reach this camera" : "Camera is offline",
-                            action: "Retry", symbol: "wifi.slash", compact: compact) { stream?.retry() }
-            } else if stream?.phase == .connecting {
-                ProgressView().tint(Theme.onVideo).controlSize(compact ? .small : .regular)
-            }
-        case .failed(.wrongPassword):
-            TileMessage(text: "Wrong password", action: "Sign In Again", symbol: "lock.fill", compact: compact) { model.editing = camera }
-        case .failed:
-            TileMessage(text: "No video from this camera", action: "Details", symbol: "video.slash", compact: compact) { model.editing = camera }
-        default:
-            EmptyView()
-        }
-    }
-}
-
-private struct TileMessage: View {
-    let text: String
-    let action: String
-    let symbol: String
-    var compact = false
-    let perform: () -> Void
-
-    var body: some View {
-        // A thumbnail too small for words shows just the symbol; tapping the tile opens the camera,
-        // which explains the problem in full.
-        if compact {
-            Image(systemName: symbol).font(Theme.tileLabelFont).foregroundStyle(Theme.onVideo)
-        } else {
-            full
-        }
+        .background(hasProblem ? Theme.statusDim : Color.clear)
     }
 
-    private var full: some View {
-        VStack(spacing: Theme.Space.xs) {
-            Text(text).font(Theme.tileMessageFont).foregroundStyle(Theme.onVideo).multilineTextAlignment(.center)
-            Button(action, action: perform)
-                .font(Theme.tileLabelFont)
-                .buttonStyle(.bordered)
-                .tint(Theme.onVideo)
-        }
-        .padding(Theme.Space.sm)
-    }
+    /// A problem dims the whole picture, so the message and the name both read on any image.
+    private var hasProblem: Bool { status.symbol != nil }
+
+    private var isLive: Bool { stream?.phase == .live && status == .none }
 }

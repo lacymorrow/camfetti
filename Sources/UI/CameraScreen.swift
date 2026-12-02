@@ -8,6 +8,8 @@ struct CameraScreen: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var stream: LiveStream?
+    /// Set when the camera has stayed silent long enough to say so.
+    @State private var stuck = false
     #if os(iOS)
     @State private var pip = PiPController()
     #endif
@@ -71,6 +73,13 @@ struct CameraScreen: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active, playback == nil { stream?.start() }
         }
+        .task(id: stream?.phase) {
+            // Same as the grid: a camera silent for a while gets a plain message instead of a spinner.
+            stuck = false
+            guard stream?.phase == .connecting || stream?.phase == .reconnecting else { return }
+            try? await Task.sleep(for: .seconds(Theme.Timing.cameraSilent))
+            if !Task.isCancelled { stuck = true }
+        }
     }
 
     /// The picture, with pinch and drag where the device has fingers. The TV remote has neither.
@@ -84,43 +93,35 @@ struct CameraScreen: View {
 
     @ViewBuilder private var video: some View {
         ZStack {
-            if let data = stream?.thumbnail, let image = Image(imageData: data), stream?.phase != .live {
+            if let data = stream?.thumbnail, let image = Image(imageData: data), !isLive {
                 image.resizable().aspectRatio(contentMode: fill ? .fill : .fit).opacity(Theme.placeholderOpacityLarge)
             }
             if let stream {
                 VideoSurface(stream: stream, fill: fill)
-                    .opacity(stream.phase == .live ? 1 : 0)
+                    .opacity(isLive ? 1 : 0)
                     .accessibilityLabel("\(camera.name) live video")
                     .accessibilityIdentifier("liveVideo")
             }
         }
     }
 
-    @ViewBuilder private var status: some View {
-        switch stream?.phase {
-        case .connecting:
-            ProgressView().tint(Theme.onVideo).controlSize(.large)
-        case .reconnecting:
-            Label("Reconnecting", systemImage: "arrow.triangle.2.circlepath")
-                .font(Theme.pillFont)
-                .padding(.horizontal, Theme.Space.cozy).padding(.vertical, Theme.Space.sm)
-                .background(Theme.pillMaterial, in: Capsule())
-        case .failed(.wrongPassword):
-            failure("Wrong password", action: "Sign In Again") {
+    private var isLive: Bool { stream?.phase == .live && cameraStatus == .none }
+
+    private var cameraStatus: CameraStatus {
+        #if DEBUG
+        if let pinned = CameraStatus.debugOverride(for: camera.name) { return pinned }
+        #endif
+        return CameraStatus.of(stream?.phase, stuck: stuck, hasAwayHost: camera.awayHost != nil)
+    }
+
+    private var status: some View {
+        CameraStatusView(status: cameraStatus, size: .full) { action in
+            switch action {
+            case .retry: stream?.retry()
+            case .signIn:
                 model.editing = camera
                 close()
             }
-        case .failed:
-            failure("No video from this camera", action: "Try Again") { stream?.retry() }
-        default:
-            EmptyView()
-        }
-    }
-
-    private func failure(_ text: String, action: String, perform: @escaping () -> Void) -> some View {
-        VStack(spacing: Theme.Space.md) {
-            Text(text).font(Theme.headlineFont).foregroundStyle(Theme.onVideo)
-            Button(action, action: perform).buttonStyle(.borderedProminent)
         }
     }
 
