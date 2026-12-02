@@ -28,6 +28,7 @@ final class FormatDemo: XCTestCase {
         expectation(for: NSPredicate(format: "label BEGINSWITH 'Card formatted'"), evaluatedWith: note)
         waitForExpectations(timeout: 30)
         save(out, "format-4-done")
+        XCTAssertTrue(app.buttons["formatCard"].firstMatch.exists, "Format SD Card stays after a format")
         app.terminate()
         rigCall("_sdcard?state=full&fail=&seconds=3")
     }
