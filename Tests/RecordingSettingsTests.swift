@@ -76,7 +76,7 @@ final class RecorderParsingTests: XCTestCase {
     }
 
     func testNotes() {
-        XCTAssertTrue(CameraDetailsView.recordingNote(.cardTooSmall(usable: 122_000_000, card: 62_534_975_488)).text.contains("Format the card"))
+        XCTAssertTrue(CameraDetailsView.recordingNote(.cardTooSmall(usable: 122_000_000, card: 62_534_975_488)).text.contains("Format it"))
         XCTAssertTrue(CameraDetailsView.recordingNote(.cardTooSmall(usable: 2_000_000_000, card: 2_000_000_000)).text.contains("4 GB or more"))
         XCTAssertTrue(CameraDetailsView.recordingNote(.ready(on: true, recordingNow: false)).isError)
         XCTAssertFalse(CameraDetailsView.canToggle(.noCard))
@@ -124,7 +124,6 @@ final class RecorderRigTests: XCTestCase {
         let settings = RecordingSettings(client: client)
         await settings.load()
         await settings.set(true)
-        defer { Task { @MainActor in await settings.set(false) } }
 
         let lose = URL(string: "_lose_settings?token=\(key)", relativeTo: base)!.absoluteURL
         _ = try await URLSession.shared.data(from: lose)
@@ -137,6 +136,7 @@ final class RecorderRigTests: XCTestCase {
         XCTAssertTrue(saved.autostart)
         XCTAssertTrue(saved.cleanupEnabled)
         XCTAssertEqual(saved.mount, "/mnt/mmcblk0p1")
+        await settings.set(false) // awaited, so the next test starts with recording off
     }
 
     @MainActor

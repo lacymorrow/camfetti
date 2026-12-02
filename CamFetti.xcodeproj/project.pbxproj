@@ -26,6 +26,7 @@
 		3041A6A0C77B7BB975785E9E /* CameraTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 633CB5DF6842BBB9EA6B6313 /* CameraTile.swift */; };
 		32025DAF63C7B208674F4DD6 /* CameraDetailsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9983C4B9129DBB1AD603F4D6 /* CameraDetailsView.swift */; };
 		371FE9A3E782AD05B4C219C6 /* CameraWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7CA0E61DF03520D67AF8A28 /* CameraWindow.swift */; };
+		3F3C15DCB2CBA5B7208C1A3E /* FormatDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = B75082F3D5CDF028D2305591 /* FormatDemo.swift */; };
 		40241BE7DFD561001089B707 /* AgeText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 787528C8877F985F3CE71D0E /* AgeText.swift */; };
 		42C2B1FC7A03AFFC69F3FF3C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0B84AC2A1D148FA67883099D /* Assets.xcassets */; };
 		4AF0782E442671FE43ADEA45 /* ThinginoClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 531BA091864AFBA41BEDD472 /* ThinginoClient.swift */; };
@@ -67,6 +68,7 @@
 		C07DEE0AF2C6AC090D032BEC /* RecordingDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1534CA8FFBB61D9F969DDB26 /* RecordingDemo.swift */; };
 		C1E808FBD973FDCDBB6491A9 /* Pipe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A7594412CD555C765D23E9E /* Pipe.swift */; };
 		C27D4247E7A816EFB06DB7FA /* TalkBackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63DDE5D2AF0D3CA3A9273E55 /* TalkBackTests.swift */; };
+		C342F07508D00870F5F065F8 /* FormatCardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5F03E04C3D72D9F1611A41B /* FormatCardTests.swift */; };
 		C3E439F29FA25C21368B5A04 /* AddCameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07156A31F0240645EDFB7337 /* AddCameraView.swift */; };
 		C5872DA096E2F53AD6BF5446 /* WatchViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6233C68B5B6A4CD27A6EA712 /* WatchViews.swift */; };
 		C9DC6E933AD97F2E8AEB9E10 /* VideoSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EBFA846FEA5D9152BBD414C /* VideoSurface.swift */; };
@@ -191,12 +193,14 @@
 		B1C2201E875E07C0BF20E0C0 /* ThinginoPlayback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThinginoPlayback.swift; sourceTree = "<group>"; };
 		B2BECAB3CBB1221AC7FF436C /* OnvifClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnvifClient.swift; sourceTree = "<group>"; };
 		B659C12DE050DB075EBCF847 /* WatchProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchProtocol.swift; sourceTree = "<group>"; };
+		B75082F3D5CDF028D2305591 /* FormatDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormatDemo.swift; sourceTree = "<group>"; };
 		BDD13A76821ACBB47B939768 /* AwayTunnel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AwayTunnel.swift; sourceTree = "<group>"; };
 		C111EA1D9446454727EA81DF /* AwayMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AwayMenu.swift; sourceTree = "<group>"; };
 		C796516D06463C0715479659 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		C89BCD10C05F84A04DDDC0B9 /* RealCameraTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealCameraTests.swift; sourceTree = "<group>"; };
 		CB059ABC7A847D3FE746AAC1 /* StoreScreenshots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreScreenshots.swift; sourceTree = "<group>"; };
 		CEA84DD35CEC4538D2810E3A /* CamFettiApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamFettiApp.swift; sourceTree = "<group>"; };
+		D5F03E04C3D72D9F1611A41B /* FormatCardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormatCardTests.swift; sourceTree = "<group>"; };
 		D7CA0E61DF03520D67AF8A28 /* CameraWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraWindow.swift; sourceTree = "<group>"; };
 		E0C4BCD17F6BB08B17863301 /* CamerasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CamerasView.swift; sourceTree = "<group>"; };
 		E438A482E765942F7E236712 /* CameraProber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraProber.swift; sourceTree = "<group>"; };
@@ -285,6 +289,7 @@
 			isa = PBXGroup;
 			children = (
 				B0643BC2EE0F2BEF6DB8F8F5 /* AudioOutTests.swift */,
+				D5F03E04C3D72D9F1611A41B /* FormatCardTests.swift */,
 				7F52F1D0C9019C8343182E16 /* H26xTests.swift */,
 				A4F7403C05BC8DDA4DE0293D /* IntegrationClientTests.swift */,
 				893849674B70015061665239 /* ModelTests.swift */,
@@ -390,6 +395,7 @@
 			children = (
 				3C28DD3DDB5819A404A7644D /* CamFettiUITests.swift */,
 				6EAC51ED04D5523F6D92292A /* ConfettiDemo.swift */,
+				B75082F3D5CDF028D2305591 /* FormatDemo.swift */,
 				8E1DA9758A85FF048432FABD /* GridZoomDemo.swift */,
 				4822A36727DC110B173E7526 /* OnboardingDemo.swift */,
 				F3AF931192EED6A6FED6128C /* PlaybackDemo.swift */,
@@ -622,6 +628,7 @@
 			files = (
 				913F76E12F8D50D543468A5A /* CamFettiUITests.swift in Sources */,
 				F5D5AABB86CD31B308495B46 /* ConfettiDemo.swift in Sources */,
+				3F3C15DCB2CBA5B7208C1A3E /* FormatDemo.swift in Sources */,
 				09E35839F181D729538EC05C /* GridZoomDemo.swift in Sources */,
 				8FBEA3A99C298794B81C9EEC /* OnboardingDemo.swift in Sources */,
 				62F1A4A787048CD1FAC9009C /* PlaybackDemo.swift in Sources */,
@@ -652,6 +659,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D9A1459332839FD591FA60EA /* AudioOutTests.swift in Sources */,
+				C342F07508D00870F5F065F8 /* FormatCardTests.swift in Sources */,
 				EC4D83D0C7557F1FF5451379 /* H26xTests.swift in Sources */,
 				288A41E0E17A8BF9778F6CAA /* IntegrationClientTests.swift in Sources */,
 				7F3A94DAC92F590B7228EA45 /* ModelTests.swift in Sources */,
