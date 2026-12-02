@@ -41,14 +41,14 @@ extension ThinginoClient {
     }
 
     func recorderSettings() async throws -> RecorderSettings {
-        let (data, response) = try await session.data(for: request("/x/tool-record.cgi", method: "GET"))
+        let (data, response) = try await session.data(for: request("/x/tool-record.cgi", method: "GET", timeout: 10))
         try Self.check(response)
         guard let settings = Self.parseRecorderSettings(data) else { throw Failure.badResponse }
         return settings
     }
 
     func card() async throws -> Card {
-        let (data, response) = try await session.data(for: request("/x/tool-sdcard.cgi", method: "GET"))
+        let (data, response) = try await session.data(for: request("/x/tool-sdcard.cgi", method: "GET", timeout: 10))
         try Self.check(response)
         guard let card = Self.parseCard(data) else { throw Failure.badResponse }
         return card

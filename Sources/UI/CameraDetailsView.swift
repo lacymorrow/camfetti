@@ -78,11 +78,16 @@ struct CameraDetailsView: View {
                         .disabled(saving)
                 }
             }
-            .confirmationDialog("Remove \(camera.name)?", isPresented: $confirmRemove, titleVisibility: .visible) {
+            // An alert sits in the middle of the screen. A confirmation dialog on iOS 26 points at
+            // whatever view it hangs from, which put this one at the top of the sheet.
+            .alert("Remove \(camera.name)?", isPresented: $confirmRemove) {
                 Button("Remove", role: .destructive) {
                     model.remove(camera)
                     dismiss()
                 }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Recordings on the camera's card stay where they are.")
             }
             .task {
                 guard recording == nil else { return }
@@ -115,6 +120,10 @@ struct CameraDetailsView: View {
                 }
             }
             if recording.showsFormat { formatRow(recording) }
+            if case .failed = recording.phase, recording.format == .idle, !recording.busy {
+                Button("Check Again") { Task { await recording.load() } }
+                    .accessibilityIdentifier("recordRetry")
+            }
             if recording.isOn, !recording.modes.isEmpty {
                 Picker("Record", selection: Binding(
                     get: { recording.mode },
@@ -156,8 +165,9 @@ struct CameraDetailsView: View {
             Button(recording.format == .idle ? "Format SD Card" : "Try Again") { confirmFormat = true }
                 .disabled(recording.busy)
                 .accessibilityIdentifier("formatCard")
-                .confirmationDialog("Format SD Card?", isPresented: $confirmFormat, titleVisibility: .visible) {
+                .alert("Format SD Card?", isPresented: $confirmFormat) {
                     Button("Format", role: .destructive) { Task { await recording.formatCard() } }
+                    Button("Cancel", role: .cancel) {}
                 } message: {
                     Text("This erases every recording on the card.")
                 }
