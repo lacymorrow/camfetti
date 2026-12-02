@@ -138,7 +138,7 @@ final class FormatCardRigTests: XCTestCase {
         XCTAssertEqual(settings.phase, .ready(on: false, recordingNow: false))
         guard case .done(let usable) = settings.format else { return XCTFail("not done: \(settings.format)") }
         XCTAssertEqual(usable, ThinginoClient.bytes("58.2G"))
-        XCTAssertFalse(settings.showsFormat)
+        XCTAssertTrue(settings.showsFormat, "the row stays, so the card can be formatted again")
 
         // Record to SD Card works right away on the new partition, with a limit sized to it.
         await settings.set(true)
@@ -146,6 +146,21 @@ final class FormatCardRigTests: XCTestCase {
         let saved = try await client.recorderSettings()
         XCTAssertEqual(saved.mount, "/mnt/mmcblk0p1")
         XCTAssertEqual(saved.limitGB, 52, "90% of 58.2 GB")
+        await settings.set(false)
+    }
+
+    @MainActor
+    func testRecordingIsBackOnWhenFormatSaysDone() async throws {
+        let client = try await signedIn()
+        _ = try await Self.rig("state=full&fail=&seconds=1")
+        let settings = RecordingSettings(client: client)
+        await settings.load()
+        await settings.set(true)
+        XCTAssertEqual(settings.phase, .ready(on: true, recordingNow: true))
+        await settings.formatCard()
+        guard case .done = settings.format else { return XCTFail("not done: \(settings.format)") }
+        XCTAssertEqual(settings.phase, .ready(on: true, recordingNow: true), "done is only shown once recording is back")
+        XCTAssertTrue(settings.showsFormat)
         await settings.set(false)
     }
 

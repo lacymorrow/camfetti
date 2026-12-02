@@ -169,13 +169,12 @@ final class RecordingSettings {
         }
     }
 
-    /// Whether the Format button shows: whenever there's a card, while it runs, and after it failed, to try again.
+    /// Whether the Format button shows: whenever there's a card (including right after a format), while it runs, and after it failed.
     var showsFormat: Bool {
         guard !isReolink else { return false }
         switch format {
         case .formatting, .failed: return true
-        case .done: return false
-        case .idle: return Self.canFormat(phase)
+        case .idle, .done: return Self.canFormat(phase)
         }
     }
 
@@ -216,8 +215,11 @@ final class RecordingSettings {
         }
         busy = false
         if case .ready = phase, refusal?.isEmpty != false {
-            format = .done(usable: cardBytes ?? 0)
+            // Recording comes back on before the row says done, so the note never flashes
+            // "set to record, but not recording" while the camera restarts it.
+            let usable = cardBytes ?? 0
             if wasOn { await set(true) }
+            format = .done(usable: usable)
         } else if case .needsWebPassword = phase {
             format = .idle
         } else {
