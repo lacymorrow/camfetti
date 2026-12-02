@@ -76,7 +76,15 @@ final class FormatCardDecisionTests: XCTestCase {
         XCTAssertTrue(failed.isError)
         XCTAssertEqual(failed.text, "Couldn't format the card. The camera said: No SD card detected.")
 
-        for text in [partial.text, done.text, failed.text, RecordingSettings.formatFailure(nil)] {
+        // What a real Wyze v3 sent on 2026-12-01: fdisk's whole session, then an I/O error from mkexfatfs.
+        let log = "Formatting failed: - Unmount partition - Repartition card Command (m for help): The number of cylinders for this disk is set to 26784. The partition table has been altered. - Format partition mkexfatfs 1.4.0 Creating... done. Flushing... ERROR: fsync failed: Input/output error. Cannot format /dev/mmcblk0p1"
+        let badCard = RecordingSettings.formatFailure(log)
+        XCTAssertTrue(badCard.contains("Try a different card"))
+        XCTAssertFalse(badCard.contains("cylinders"))
+        let longLog = RecordingSettings.formatFailure(String(repeating: "Command (m for help): ", count: 10))
+        XCTAssertEqual(longLog, "Couldn't format the card. Try again, or try a different card.")
+
+        for text in [partial.text, done.text, failed.text, RecordingSettings.formatFailure(nil), badCard, longLog] {
             XCTAssertFalse(text.contains("\u{2014}"), "no em dashes")
         }
     }
