@@ -55,9 +55,9 @@ final class AddFlowDemo: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-resetForTesting", "-slowProbe", "5"]
         app.launch()
-        XCTAssertTrue(app.buttons["emptyAddButton"].waitForExistence(timeout: 10))
-        app.buttons["emptyAddButton"].tap()
-        let porch = app.buttons.containing(NSPredicate(format: "label CONTAINS 'Rig Porch'")).firstMatch
+        // First run lists what it found. Only the rig's fake camera is tapped: real cameras on the
+        // Wi-Fi must never get a guessed password from a test.
+        let porch = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Rig Porch'")).firstMatch
         XCTAssertTrue(porch.waitForExistence(timeout: 20), "the rig announces Rig Porch over Bonjour")
         porch.tap()
         XCTAssertTrue(app.secureTextFields["passwordField"].waitForExistence(timeout: 5))
