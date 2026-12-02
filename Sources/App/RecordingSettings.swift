@@ -206,6 +206,15 @@ final class RecordingSettings {
         guard let refusal, !refusal.isEmpty else {
             return "Couldn't format the card. Check that the camera is on, then try again."
         }
+        // A failing or fake card can't take writes, and formatsd answers with its whole log.
+        let lowered = refusal.lowercased()
+        if lowered.contains("input/output error") || lowered.contains("i/o error") || lowered.contains("fsync failed") {
+            return "Couldn't format the card. The camera couldn't write to it, so the card may be worn out or fake. Try a different card."
+        }
+        // Anything longer than a sentence is a command log, not a reason a person can act on.
+        guard refusal.count <= 120 else {
+            return "Couldn't format the card. Try again, or try a different card."
+        }
         return "Couldn't format the card. The camera said: \(refusal)"
     }
 

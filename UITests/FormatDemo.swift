@@ -35,7 +35,9 @@ final class FormatDemo: XCTestCase {
     @MainActor
     func testFormatError() throws {
         guard let out = ProcessInfo.processInfo.environment["CAMFETTI_OUT"] else { throw XCTSkip("no output folder") }
-        let again = try open(rigState: "partial&fail=Cannot%20create%20a%20partition%20on%20/dev/mmcblk0&seconds=1")
+        // The tail of what a real Wyze v3 sent when its card couldn't take writes.
+        let log = "Repartition card Command (m for help): The partition table has been altered. mkexfatfs 1.4.0 Creating... done. Flushing... ERROR: fsync failed: Input/output error. Cannot format /dev/mmcblk0p1"
+        let again = try open(rigState: "partial&fail=" + log.addingPercentEncoding(withAllowedCharacters: .alphanumerics)! + "&seconds=1")
         let button = again.buttons["formatCard"].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 20))
         button.tap()

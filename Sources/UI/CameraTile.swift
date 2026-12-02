@@ -85,13 +85,18 @@ struct CameraTile: View {
     /// The status sits in the picture above the name bar, so the two can never overlap.
     private var overlay: some View {
         VStack(spacing: 0) {
-            CameraStatusView(status: status, size: compact ? .compact : .tile) { action in
-                switch action {
-                case .retry: stream?.retry()
-                case .signIn: model.editing = camera
+            // A clear box holds the space even when there's no status: a frame on an empty view
+            // collapses, which floated the name bar up into the middle of a live picture.
+            Color.clear
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay {
+                    CameraStatusView(status: status, size: compact ? .compact : .tile) { action in
+                        switch action {
+                        case .retry: stream?.retry()
+                        case .signIn: model.editing = camera
+                        }
+                    }
                 }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
             if !compact {
                 Text(camera.name)
                     .font(Theme.tileLabelFont)
