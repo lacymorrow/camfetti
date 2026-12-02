@@ -76,6 +76,22 @@ final class RecordingSettings {
         if isReolink { await reolink { client, token in try await self.read(client, token) }; return }
         guard let client, client.apiKey != nil else { phase = .needsWebPassword; return }
         phase = .checking
+        // A camera on weak Wi-Fi can drop one request. Reads are safe to send again; a wrong
+        // password is not a dropped request and is never re-sent.
+        for attempt in 0..<2 {
+            do {
+                try await read(client)
+                return
+            } catch is URLError where attempt == 0 {
+                try? await Task.sleep(for: .seconds(1))
+            } catch {
+                phase = Self.describe(error)
+                return
+            }
+        }
+    }
+
+    private func read(_ client: ThinginoClient) async throws {
         do {
             let card = try await client.card()
             guard card.present else { phase = .noCard; return }
@@ -93,8 +109,6 @@ final class RecordingSettings {
             }
             cardBytes = usable
             phase = .ready(on: settings.autostart, recordingNow: recording)
-        } catch {
-            phase = Self.describe(error)
         }
     }
 
@@ -289,6 +303,8 @@ final class RecordingSettings {
             return .wrongPassword
         case ReolinkClient.Failure.notAllowed:
             return .failed("This camera won't let CamFetti's account change recording. Change it in the Reolink app, or add the camera again with its admin account.")
+        case ThinginoClient.Failure.badResponse:
+            return .failed("The camera answered, but not in a way CamFetti could read. Try again in a moment.")
         default:
             return .failed("Couldn't reach the camera.")
         }

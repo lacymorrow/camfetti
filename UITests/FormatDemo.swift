@@ -49,6 +49,20 @@ final class FormatDemo: XCTestCase {
     }
 
     @MainActor
+    func testRemoveAsksInTheMiddle() throws {
+        guard let out = ProcessInfo.processInfo.environment["CAMFETTI_OUT"] else { throw XCTSkip("no output folder") }
+        let app = try open(rigState: "full&fail=&seconds=3")
+        let remove = app.buttons["Remove Camera"].firstMatch
+        for _ in 0..<4 where !remove.isHittable { app.swipeUp() }
+        remove.tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "removing asks with an alert, not a popover")
+        save(out, "remove-confirm")
+        alert.buttons["Cancel"].tap()
+        XCTAssertTrue(remove.waitForExistence(timeout: 5), "Cancel leaves the camera where it was")
+    }
+
+    @MainActor
     private func open(rigState: String) throws -> XCUIApplication {
         rigCall("_sdcard?state=" + rigState)
         let seed = [["name": "Rig Porch", "address": "http://\(rig)", "user": "root", "pass": "root"]]
