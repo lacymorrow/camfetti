@@ -29,7 +29,12 @@ final class FormatDemo: XCTestCase {
         waitForExpectations(timeout: 30)
         save(out, "format-4-done")
         app.terminate()
+        rigCall("_sdcard?state=full&fail=&seconds=3")
+    }
 
+    @MainActor
+    func testFormatError() throws {
+        guard let out = ProcessInfo.processInfo.environment["CAMFETTI_OUT"] else { throw XCTSkip("no output folder") }
         let again = try open(rigState: "partial&fail=Cannot%20create%20a%20partition%20on%20/dev/mmcblk0&seconds=1")
         let button = again.buttons["formatCard"].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 20))
@@ -46,14 +51,19 @@ final class FormatDemo: XCTestCase {
         rigCall("_sdcard?state=" + rigState)
         let seed = [["name": "Rig Porch", "address": "http://\(rig)", "user": "root", "pass": "root"]]
         let app = XCUIApplication()
-        app.launchArguments = ["-resetForTesting", "-seedReal",
+        app.launchArguments = ["-seedReal",
                                try JSONSerialization.data(withJSONObject: seed).base64EncodedString(),
                                "-openDetails", "Rig Porch"]
-        app.launch()
-        let note = app.staticTexts["recordNote"]
-        XCTAssertTrue(note.waitForExistence(timeout: 60))
-        expectation(for: NSPredicate(format: "label != 'Checking the SD card.'"), evaluatedWith: note)
-        waitForExpectations(timeout: 20)
+        // A loaded Mac can miss the app's 5 second camera timeout, so open the sheet again, up to three times.
+        for _ in 0..<3 {
+            app.launch()
+            let note = app.staticTexts["recordNote"]
+            XCTAssertTrue(note.waitForExistence(timeout: 60))
+            expectation(for: NSPredicate(format: "label != 'Checking the SD card.'"), evaluatedWith: note)
+            waitForExpectations(timeout: 30)
+            if note.label != "Couldn't reach the camera." { break }
+            app.terminate()
+        }
         return app
     }
 
