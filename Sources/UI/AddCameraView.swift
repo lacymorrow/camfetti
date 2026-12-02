@@ -17,6 +17,15 @@ struct AddCameraView: View {
     @State private var result: CameraProber.Result?
     @State private var preview: LiveStream?
     @State private var showsAddress = false
+    /// What the found camera has said about each login tried on it. Memory only.
+    @State private var check = SignInCheck()
+    /// The camera as the last accepted login found it, ready to add.
+    @State private var verified: CameraProber.Result?
+    /// Bumped whenever the person leaves a camera, so a late answer can't land on the wrong screen.
+    @State private var session = 0
+    /// The person asked to check while the saved password was still out; check theirs when it's back.
+    @State private var checkWhenFree = false
+    @State private var quietNote = ""
 
     private var candidates: [FoundCamera] {
         finder.found.filter { !model.store.contains(host: $0.host) }
@@ -129,10 +138,18 @@ struct AddCameraView: View {
         }
     }
 
-    // MARK: Step 2, sign in to a found camera
+    // MARK: Step 2, sign in to a found camera, see it, add it
 
+    /// Everything happens on this one screen: the picture appears above the fields as soon as a
+    /// login works, and nothing moves or closes until the person taps Add Camera.
     private func signInStep(_ camera: FoundCamera) -> some View {
-        Form {
+        let login = login(for: camera)
+        let status = check.status(for: login)
+        return Form {
+            Section {
+                signInPreview(busy: status == .checking || status == .tryingSaved)
+                    .listRowInsets(EdgeInsets())
+            }
             Section {
                 LabeledContent("Camera") {
                     VStack(alignment: .trailing, spacing: Theme.Space.xxs) {
@@ -144,18 +161,93 @@ struct AddCameraView: View {
                     TextField("Username", text: $username)
                         .plainTextEntry()
                         .autocorrectionDisabled()
+                        .accessibilityIdentifier("usernameField")
                 }
                 SecureField(camera.isThingino ? "Web password" : "Password", text: $password)
-                testButton { run(input(for: camera)) }
-                    .disabled(testing)
+                    .accessibilityIdentifier("passwordField")
+                    .onSubmit { checkPassword(camera) }
+                TextField("Name", text: $name)
+                    .accessibilityIdentifier("nameField")
             } footer: {
-                Text(errorText ?? Self.loginHint(for: camera))
-                    .foregroundStyle(Theme.noteColor(isError: errorText != nil))
+                Text(note(status, camera: camera))
+                    .foregroundStyle(Theme.noteColor(isError: Self.isError(status)))
+                    .accessibilityIdentifier("signInNote")
             }
             Section {
-                Button("Back") { picked = nil; errorText = nil; password = "" }
+                signInButton(camera, status: status)
+            }
+            Section {
+                Button("Back") { leave(); picked = nil; password = "" }
             }
         }
+    }
+
+    private func signInPreview(busy: Bool) -> some View {
+        ZStack {
+            Rectangle().fill(Theme.tileBackground)
+            if let preview {
+                VideoSurface(stream: preview, fill: false)
+            }
+            if busy || (preview != nil && preview?.phase != .live) {
+                ProgressView().tint(Theme.onVideo)
+            } else if preview == nil {
+                Image(systemName: "video").font(.title2).foregroundStyle(Theme.onVideo.opacity(Theme.dimmedOpacity))
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(height: Theme.signInPreviewHeight)
+        .accessibilityIdentifier("previewVideo")
+    }
+
+    /// One button. It checks the password, then, once the camera has accepted it, adds the camera.
+    private func signInButton(_ camera: FoundCamera, status: SignInCheck.Status) -> some View {
+        let login = login(for: camera)
+        let adds = status == .verified
+        let busy = checkWhenFree || status == .checking
+            || (status == .tryingSaved && check.inFlight == login)
+        let typedSomething = !(camera.isThingino && password.isEmpty)
+        let canCheck = check.inFlight == nil ? check.canCheck(login)
+            : check.inFlightIsQuiet && check.inFlight != login && !check.rejected.contains(login)
+        return Button {
+            if adds { add(camera) } else { checkPassword(camera) }
+        } label: {
+            HStack {
+                Text(adds ? "Add Camera" : busy ? "Checking" : "Check Password").fontWeight(.semibold)
+                if busy { Spacer(); ProgressView() }
+            }
+        }
+        .disabled(!adds && (busy || !canCheck || !typedSomething))
+        .accessibilityIdentifier(adds ? "saveCameraButton" : "connectButton")
+    }
+
+    private func note(_ status: SignInCheck.Status, camera: FoundCamera) -> String {
+        if checkWhenFree { return "Checking with the camera." }
+        switch status {
+        case .checking: return "Checking with the camera."
+        case .tryingSaved: return quietNote
+        case .verified: return verified.map(Self.verifiedNote) ?? "Signed in."
+        case .rejected: return Self.words(for: .wrongPassword, asksUsername: !camera.isThingino)
+        case .failed(let failure): return Self.words(for: failure, asksUsername: !camera.isThingino)
+        case .ready:
+            return verified == nil ? Self.loginHint(for: camera) : "Tap Check Password to use this password instead."
+        }
+    }
+
+    static func isError(_ status: SignInCheck.Status) -> Bool {
+        switch status {
+        case .rejected, .failed: true
+        default: false
+        }
+    }
+
+    static func verifiedNote(_ result: CameraProber.Result) -> String {
+        if result.camera.kind == .thingino && result.apiKey == nil {
+            return "Live video works. Add the camera's web password to use day/night and pan, here or later in Details."
+        }
+        if result.password == "thingino" || result.password == "root" || result.webPassword == "root" {
+            return "Signed in. This camera still uses its default password. You can change it on the camera's web page."
+        }
+        return "Signed in."
     }
 
     private func testButton(perform: @escaping () -> Void) -> some View {
@@ -168,7 +260,7 @@ struct AddCameraView: View {
         .accessibilityIdentifier("connectButton")
     }
 
-    // MARK: Step 3, see it, name it, add it
+    // MARK: Step 3 for a typed address: see it, name it, add it
 
     private func previewStep(_ result: CameraProber.Result) -> some View {
         Form {
@@ -196,16 +288,7 @@ struct AddCameraView: View {
             }
             Section {
                 Button {
-                    var camera = result.camera
-                    let trimmed = name.trimmingCharacters(in: .whitespaces)
-                    if !trimmed.isEmpty { camera.name = trimmed }
-                    model.store.add(camera, password: result.password, apiKey: result.apiKey, webPassword: result.webPassword)
-                    if let brand = picked?.brand, !password.isEmpty {
-                        model.lastLogin[brand] = (username, password)
-                    }
-                    preview?.stop()
-                    model.celebrate = true
-                    dismiss()
+                    save(result)
                 } label: {
                     Text("Add Camera").fontWeight(.semibold)
                 }
@@ -217,8 +300,10 @@ struct AddCameraView: View {
     // MARK: Logic
 
     private func pick(_ camera: FoundCamera) {
+        leave()
         picked = camera
         errorText = nil
+        name = camera.name
         username = camera.brand == "Reolink" || camera.brand == "Hikvision" || camera.brand == "Dahua" || camera.brand == "Amcrest" ? "admin" : ""
         password = ""
         let known = camera.brand.flatMap { model.lastLogin[$0] }
@@ -228,12 +313,30 @@ struct AddCameraView: View {
         }
         // A second Thingino camera usually shares the first one's password (saved in the Keychain),
         // and a fresh one uses root. One quiet try saves typing; a miss just leaves the field empty.
+        // Either way the screen stays put: a working guess shows the picture and waits for Add Camera.
         if camera.isThingino {
-            password = model.savedCameraPasswords.first ?? known?.password ?? "root"
+            let saved = model.savedCameraPasswords.first
+            password = saved ?? known?.password ?? "root"
+            quietNote = saved != nil ? "Trying the password your other camera uses."
+                : known != nil ? "Trying the password you just used." : "Trying the camera's default password."
             var attempt = input(for: camera)
             attempt.fallbackToDefaultStream = true
-            run(attempt, quiet: true)
+            probe(attempt, login: login(for: camera), camera: camera, quiet: true)
         }
+    }
+
+    /// Forgets the camera on screen. Logins it refused stay refused.
+    private func leave() {
+        session += 1
+        check.abandon()
+        checkWhenFree = false
+        verified = nil
+        preview?.stop()
+        preview = nil
+    }
+
+    private func login(for camera: FoundCamera) -> SignInCheck.Login {
+        .init(host: camera.host, username: camera.isThingino ? "" : username, password: password)
     }
 
     private func input(for camera: FoundCamera) -> CameraProber.Input {
@@ -241,7 +344,92 @@ struct AddCameraView: View {
               httpPort: camera.httpPort, streamer: camera.streamer, name: camera.name)
     }
 
-    private func run(_ input: CameraProber.Input, quiet: Bool = false) {
+    /// The person's own try: their exact login, once. Thingino checks the web login (which mints the
+    /// API key) and then the video login; other cameras check the video login.
+    private func checkPassword(_ camera: FoundCamera) {
+        let login = login(for: camera)
+        if let out = check.inFlight {
+            if check.inFlightIsQuiet && out != login && !check.rejected.contains(login) { checkWhenFree = true }
+            return
+        }
+        guard check.canCheck(login), !(camera.isThingino && password.isEmpty) else { return }
+        probe(input(for: camera), login: login, camera: camera, quiet: false)
+    }
+
+    private func probe(_ input: CameraProber.Input, login: SignInCheck.Login, camera: FoundCamera, quiet: Bool) {
+        guard check.begin(login, quiet: quiet) else {
+            if quiet { password = "" }
+            return
+        }
+        let mine = session
+        Task {
+            #if DEBUG
+            // `-slowProbe <seconds>` holds each check open, for screenshots of the waiting states.
+            let args = ProcessInfo.processInfo.arguments
+            if let i = args.firstIndex(of: "-slowProbe"), i + 1 < args.count, let delay = Double(args[i + 1]) {
+                try? await Task.sleep(for: .seconds(delay))
+            }
+            #endif
+            let outcome: Swift.Result<CameraProber.Result, CameraProber.Failure>
+            do {
+                outcome = .success(try await CameraProber().probe(input))
+            } catch let failure as CameraProber.Failure {
+                outcome = .failure(failure)
+            } catch {
+                outcome = .failure(.unreachable)
+            }
+            guard mine == session else { return }
+            switch outcome {
+            case .success(let found):
+                var accepted = login
+                var refused: SignInCheck.Login?
+                if quiet && camera.isThingino && found.apiKey == nil {
+                    // The guessed web password was wrong; only the default video login worked.
+                    refused = login
+                    accepted.password = ""
+                    if password == login.password { password = "" }
+                }
+                check.succeeded(accepted, refused: refused)
+                verified = found
+                showPreview(found)
+            case .failure(let failure):
+                check.failed(login, failure)
+                if quiet && password == login.password { password = "" }
+            }
+            if checkWhenFree {
+                checkWhenFree = false
+                checkPassword(camera)
+            }
+        }
+    }
+
+    private func showPreview(_ found: CameraProber.Result) {
+        preview?.stop()
+        let stream = LiveStream(urls: [found.camera.gridURL], username: found.camera.username, password: found.password)
+        preview = stream
+        stream.start()
+    }
+
+    private func add(_ camera: FoundCamera) {
+        guard let verified, check.status(for: login(for: camera)) == .verified else { return }
+        save(verified)
+    }
+
+    private func save(_ result: CameraProber.Result) {
+        var camera = result.camera
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        if !trimmed.isEmpty { camera.name = trimmed }
+        model.store.add(camera, password: result.password, apiKey: result.apiKey, webPassword: result.webPassword)
+        if let brand = picked?.brand, !password.isEmpty {
+            model.lastLogin[brand] = (username, password)
+        }
+        preview?.stop()
+        model.celebrate = true
+        dismiss()
+    }
+
+    /// Typed address: an explicit Connect, then the preview step.
+    private func run(_ input: CameraProber.Input) {
         testing = true
         errorText = nil
         Task {
@@ -254,7 +442,7 @@ struct AddCameraView: View {
                 stream.start()
                 result = found
             } catch let failure as CameraProber.Failure {
-                if quiet { password = "" } else { errorText = Self.words(for: failure) }
+                errorText = Self.words(for: failure)
             } catch {
                 errorText = Self.words(for: .unreachable)
             }
@@ -268,9 +456,9 @@ struct AddCameraView: View {
         return "The username and password you set up for this camera."
     }
 
-    static func words(for failure: CameraProber.Failure) -> String {
+    static func words(for failure: CameraProber.Failure, asksUsername: Bool = true) -> String {
         switch failure {
-        case .wrongPassword: "That username or password didn't work."
+        case .wrongPassword: asksUsername ? "That username or password didn't work." : "That password didn't work."
         case .unreachable: "Couldn't reach that camera. Check the address and that you're on the same network."
         case .noStream: "Found the device, but no video stream. Try pasting its full rtsp:// link."
         case .invalidAddress: "That doesn't look like an address."
