@@ -6,36 +6,34 @@ final class AddFlowDemo: XCTestCase {
     override func setUp() { continueAfterFailure = false }
 
     @MainActor
-    func testSavedPasswordShowsPictureInPlace() throws {
+    func testWorkingGuessNeedsNoTyping() throws {
         guard let out = ProcessInfo.processInfo.environment["CAMFETTI_ADDFLOW"] else { throw XCTSkip("add flow shots not requested") }
         let app = openRigPorch()
-        shot(out, "1-trying-saved")
+        shot(out, "1-trying")
         let add = app.buttons["saveCameraButton"]
         XCTAssertTrue(add.waitForExistence(timeout: 5))
+        XCTAssertFalse(add.isEnabled, "nothing to add until the camera answers")
+        XCTAssertFalse(app.secureTextFields["passwordField"].exists, "no password row while the guess is out")
         expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: add)
         waitForExpectations(timeout: 20) // the default password works, so Add is ready with nothing typed
-        // Add works while the saved password is still out; wait for the camera's answer for the shot.
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Signed in.'")).firstMatch.waitForExistence(timeout: 20))
         sleep(3)
-        XCTAssertTrue(app.secureTextFields["passwordField"].exists, "still on the sign-in screen")
-        shot(out, "2-quiet-success-preview")
+        XCTAssertFalse(app.secureTextFields["passwordField"].exists, "a camera that signed in never asks for a password")
+        shot(out, "2-signed-in")
+        add.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["tile-Rig Porch"].firstMatch.waitForExistence(timeout: 10))
     }
 
     @MainActor
-    func testTypingIsNeverInterrupted() throws {
+    func testMissedGuessAsksForPassword() throws {
         guard let out = ProcessInfo.processInfo.environment["CAMFETTI_ADDFLOW"] else { throw XCTSkip("add flow shots not requested") }
-        let app = openRigPorch()
+        let app = openRigPorch(extra: ["-quietGuess", "nope"])
         let field = app.secureTextFields["passwordField"]
-        field.tap()
-        clear(field)
-        field.typeText("wrong")
-        shot(out, "3-typing-while-saved-tried")
-        // The saved password comes back good mid-typing: the picture shows, the field and screen stay.
-        XCTAssertTrue(app.staticTexts["Tap Add to sign in with this password instead."].waitForExistence(timeout: 20))
+        XCTAssertTrue(field.waitForExistence(timeout: 20), "the guess missed, so the password row appears")
         sleep(3)
-        field.typeText("pass")
-        shot(out, "4-preview-while-typing")
-
+        shot(out, "3-picture-needs-password")
+        field.tap()
+        field.typeText("wrong")
+        shot(out, "4-typed")
         app.buttons["saveCameraButton"].tap()
         usleep(800_000)
         shot(out, "5-checking")
@@ -43,28 +41,27 @@ final class AddFlowDemo: XCTestCase {
         XCTAssertFalse(app.buttons["saveCameraButton"].isEnabled, "a refused password can't be sent again")
         shot(out, "6-wrong-password")
 
-        field.tap()
+        // The text sits at the right edge of the row; tap there so the cursor lands after it.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
         clear(field)
         field.typeText("root")
-        XCTAssertTrue(app.buttons["saveCameraButton"].waitForExistence(timeout: 5))
-        shot(out, "7-verified")
         app.buttons["saveCameraButton"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["tile-Rig Porch"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["tile-Rig Porch"].firstMatch.waitForExistence(timeout: 30))
         sleep(2)
-        shot(out, "8-added")
+        shot(out, "7-added")
     }
 
     @MainActor
-    private func openRigPorch() -> XCUIApplication {
+    private func openRigPorch(extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-resetForTesting", "-slowProbe", "5"]
+        app.launchArguments = ["-resetForTesting", "-slowProbe", "5"] + extra
         app.launch()
         // First run lists what it found. Only the rig's fake camera is tapped: real cameras on the
         // Wi-Fi must never get a guessed password from a test.
         let porch = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Rig Porch'")).firstMatch
         XCTAssertTrue(porch.waitForExistence(timeout: 20), "the rig announces Rig Porch over Bonjour")
         porch.tap()
-        XCTAssertTrue(app.secureTextFields["passwordField"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields["nameField"].waitForExistence(timeout: 5))
         return app
     }
 

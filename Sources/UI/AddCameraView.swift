@@ -54,7 +54,7 @@ struct AddCameraView: View {
                     pickStep
                 }
             }
-            .navigationTitle(result != nil ? "Looks Good" : picked != nil ? "Sign In" : "Add Camera")
+            .navigationTitle(result != nil ? "Looks Good" : "Add Camera")
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -160,40 +160,67 @@ struct AddCameraView: View {
     private func signInStep(_ camera: FoundCamera) -> some View {
         let login = login(for: camera)
         let status = check.status(for: login)
+        let busy = checkWhenFree || status == .checking || status == .tryingSaved
+        // A camera that signs in by itself never shows a password row. It appears only when the
+        // camera needs one: the guess missed, or the picture works but the controls don't yet.
+        let asksPassword = !camera.isThingino || checkWhenFree
+            || !(status == .tryingSaved || (status == .verified && verified?.apiKey != nil))
         return Form {
             Section {
-                signInPreview(busy: status == .checking || status == .tryingSaved)
+                signInPreview(waiting: busy ? note(status, camera: camera) : nil)
                     .listRowInsets(EdgeInsets())
             }
             Section {
-                if !camera.isThingino {
-                    TextField("Username", text: $username)
-                        .plainTextEntry()
-                        .autocorrectionDisabled()
-                        .accessibilityIdentifier("usernameField")
+                LabeledContent("Name") {
+                    TextField("Camera name", text: $name)
+                        .multilineTextAlignment(.trailing)
+                        .accessibilityIdentifier("nameField")
                 }
-                SecureField(camera.isThingino ? "Web password" : "Password", text: $password)
-                    .accessibilityIdentifier("passwordField")
-                    .onSubmit { checkPassword(camera) }
-                TextField("Name", text: $name)
-                    .accessibilityIdentifier("nameField")
-            } header: {
-                Text(camera.host)
+                LabeledContent("Address", value: camera.host)
+                if !camera.isThingino {
+                    LabeledContent("Username") {
+                        TextField("Username", text: $username)
+                            .multilineTextAlignment(.trailing)
+                            .plainTextEntry()
+                            .autocorrectionDisabled()
+                            .accessibilityIdentifier("usernameField")
+                    }
+                }
+                if asksPassword {
+                    LabeledContent(camera.isThingino ? "Web Password" : "Password") {
+                        SecureField("Required", text: $password)
+                            .multilineTextAlignment(.trailing)
+                            .accessibilityIdentifier("passwordField")
+                            .onSubmit { checkPassword(camera) }
+                    }
+                }
             } footer: {
-                Text(note(status, camera: camera))
-                    .foregroundStyle(Theme.noteColor(isError: Self.isError(status)))
-                    .accessibilityIdentifier("signInNote")
+                if !busy {
+                    Text(note(status, camera: camera))
+                        .foregroundStyle(Theme.noteColor(isError: Self.isError(status)))
+                        .accessibilityIdentifier("signInNote")
+                }
             }
         }
+        .animation(.default, value: asksPassword)
     }
 
-    private func signInPreview(busy: Bool) -> some View {
+    /// The picture, or what the app is doing to get it. `waiting` says so in words under the spinner.
+    private func signInPreview(waiting: String?) -> some View {
         ZStack {
             Rectangle().fill(Theme.tileBackground)
             if let preview {
                 VideoSurface(stream: preview, fill: false)
             }
-            if busy || (preview != nil && preview?.phase != .live) {
+            if let waiting {
+                VStack(spacing: 10) {
+                    ProgressView().tint(Theme.onVideo)
+                    Text(waiting).font(.footnote).foregroundStyle(Theme.onVideo)
+                        .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("signInNote")
+                }
+                .padding(.horizontal)
+            } else if preview != nil && preview?.phase != .live {
                 ProgressView().tint(Theme.onVideo)
             } else if preview == nil {
                 Image(systemName: "video").font(.title2).foregroundStyle(Theme.onVideo.opacity(Theme.dimmedOpacity))
@@ -214,7 +241,7 @@ struct AddCameraView: View {
         let canAdd: Bool = switch status {
         case .verified: true
         case .rejected: false
-        case .tryingSaved: check.inFlight == login || (typedSomething && !check.rejected.contains(login))
+        case .tryingSaved: false
         case .checking: false
         case .ready, .failed: typedSomething && check.canCheck(login)
         }
@@ -317,6 +344,11 @@ struct AddCameraView: View {
         if camera.isThingino {
             let saved = model.savedCameraPasswords.first
             password = saved ?? known?.password ?? "root"
+            #if DEBUG
+            // `-quietGuess <password>` swaps the first guess, for screenshots of a guess that misses.
+            let args = ProcessInfo.processInfo.arguments
+            if let i = args.firstIndex(of: "-quietGuess"), i + 1 < args.count { password = args[i + 1] }
+            #endif
             quietNote = saved != nil ? "Trying the password your other camera uses."
                 : known != nil ? "Trying the password you just used." : "Trying the camera's default password."
             var attempt = input(for: camera)
