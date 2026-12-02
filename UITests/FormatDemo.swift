@@ -33,6 +33,14 @@ final class FormatDemo: XCTestCase {
     }
 
     @MainActor
+    func testFormatOnAWorkingCard() throws {
+        guard let out = ProcessInfo.processInfo.environment["CAMFETTI_OUT"] else { throw XCTSkip("no output folder") }
+        let app = try open(rigState: "full&fail=&seconds=3")
+        XCTAssertTrue(app.buttons["formatCard"].firstMatch.waitForExistence(timeout: 20), "a working card can be formatted too")
+        save(out, "format-0-working-card")
+    }
+
+    @MainActor
     func testFormatError() throws {
         guard let out = ProcessInfo.processInfo.environment["CAMFETTI_OUT"] else { throw XCTSkip("no output folder") }
         // The tail of what a real Wyze v3 sent when its card couldn't take writes.

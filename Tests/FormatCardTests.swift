@@ -41,6 +41,13 @@ final class FormatCardDecisionTests: XCTestCase {
         XCTAssertFalse(RecordingSettings.offersFormat(.noCard))
         XCTAssertFalse(RecordingSettings.offersFormat(.checking))
         XCTAssertFalse(RecordingSettings.offersFormat(.needsWebPassword))
+        // Any card the camera reports can be formatted; only a missing or unread one can't.
+        XCTAssertTrue(RecordingSettings.canFormat(.ready(on: true, recordingNow: true)))
+        XCTAssertTrue(RecordingSettings.canFormat(.unformatted(card: 2_000_000_000)))
+        XCTAssertFalse(RecordingSettings.canFormat(.noCard))
+        XCTAssertFalse(RecordingSettings.canFormat(.checking))
+        XCTAssertFalse(RecordingSettings.canFormat(.needsWebPassword))
+        XCTAssertFalse(RecordingSettings.canFormat(.failed("Couldn't reach the camera.")))
         XCTAssertFalse(ThinginoClient.isPartlySetUp(usable: 29_700_000_000, card: 31_914_983_424))
     }
 
