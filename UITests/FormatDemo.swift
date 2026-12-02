@@ -1,0 +1,70 @@
+import XCTest
+
+/// Screenshots of Format SD Card against the fake Thingino (rig/start.sh): offer, confirm, formatting, done, error.
+/// Skipped unless TEST_RUNNER_CAMFETTI_OUT names a folder. Only ever talks to 127.0.0.1, because formatting erases the card.
+final class FormatDemo: XCTestCase {
+    let rig = "127.0.0.1:8080"
+
+    @MainActor
+    func testFormatStates() throws {
+        guard let out = ProcessInfo.processInfo.environment["CAMFETTI_OUT"] else { throw XCTSkip("no output folder") }
+        let app = try open(rigState: "partial&fail=&seconds=6")
+
+        let format = app.buttons["formatCard"].firstMatch
+        XCTAssertTrue(format.waitForExistence(timeout: 20))
+        save(out, "format-1-offer")
+
+        format.tap()
+        let confirm = app.buttons["Format"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        save(out, "format-2-confirm")
+        confirm.tap()
+
+        XCTAssertTrue(app.descendants(matching: .any)["formatProgress"].firstMatch.waitForExistence(timeout: 5))
+        sleep(1)
+        save(out, "format-3-formatting")
+
+        let note = app.staticTexts["recordNote"]
+        expectation(for: NSPredicate(format: "label BEGINSWITH 'Card formatted'"), evaluatedWith: note)
+        waitForExpectations(timeout: 30)
+        save(out, "format-4-done")
+        app.terminate()
+
+        let again = try open(rigState: "partial&fail=Cannot%20create%20a%20partition%20on%20/dev/mmcblk0&seconds=1")
+        let button = again.buttons["formatCard"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 20))
+        button.tap()
+        again.buttons["Format"].firstMatch.tap()
+        let tryAgain = again.buttons["Try Again"].firstMatch
+        XCTAssertTrue(tryAgain.waitForExistence(timeout: 20))
+        save(out, "format-5-error")
+        rigCall("_sdcard?state=full&fail=&seconds=3")
+    }
+
+    @MainActor
+    private func open(rigState: String) throws -> XCUIApplication {
+        rigCall("_sdcard?state=" + rigState)
+        let seed = [["name": "Rig Porch", "address": "http://\(rig)", "user": "root", "pass": "root"]]
+        let app = XCUIApplication()
+        app.launchArguments = ["-resetForTesting", "-seedReal",
+                               try JSONSerialization.data(withJSONObject: seed).base64EncodedString(),
+                               "-openDetails", "Rig Porch"]
+        app.launch()
+        let note = app.staticTexts["recordNote"]
+        XCTAssertTrue(note.waitForExistence(timeout: 60))
+        expectation(for: NSPredicate(format: "label != 'Checking the SD card.'"), evaluatedWith: note)
+        waitForExpectations(timeout: 20)
+        return app
+    }
+
+    private func rigCall(_ path: String) {
+        let done = expectation(description: path)
+        URLSession.shared.dataTask(with: URL(string: "http://\(rig)/\(path)")!) { _, _, _ in done.fulfill() }.resume()
+        wait(for: [done], timeout: 5)
+    }
+
+    @MainActor
+    private func save(_ folder: String, _ name: String) {
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
+    }
+}

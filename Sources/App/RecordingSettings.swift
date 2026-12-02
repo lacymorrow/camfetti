@@ -16,10 +16,23 @@ final class RecordingSettings {
         case noCard
         /// `usable` is the partition the camera records to; `card` is the whole card.
         case cardTooSmall(usable: Int64, card: Int64)
+        /// The camera sees a card it can't use: no partition, or a filesystem it can't read.
+        case unformatted(card: Int64)
         /// `on` is the saved setting; `recordingNow` is what the camera is doing this minute.
         case ready(on: Bool, recordingNow: Bool)
         case failed(String)
     }
+
+    /// Formatting a Thingino camera's card. One request per confirmed tap, never retried on its own.
+    enum FormatStep: Equatable {
+        case idle
+        case formatting
+        /// `usable` is the space the card now has for recordings.
+        case done(usable: Int64)
+        case failed(String)
+    }
+
+    private(set) var format: FormatStep = .idle
 
     private(set) var phase: Phase = .checking {
         didSet { if case .ready(let on, _) = phase { lastOn = on } }
@@ -66,6 +79,7 @@ final class RecordingSettings {
         do {
             let card = try await client.card()
             guard card.present else { phase = .noCard; return }
+            if card.isUnformatted { phase = .unformatted(card: card.sizeBytes); return }
             var settings = try await client.recorderSettings()
             let usable = ThinginoClient.recordingMount(settings).map(card.usableBytes) ?? card.sizeBytes
             guard usable >= ThinginoClient.smallestCardBytes else {
@@ -98,6 +112,7 @@ final class RecordingSettings {
             let current = try await client.recorderSettings()
             if on {
                 let card = try await client.card()
+                if card.isUnformatted { phase = .unformatted(card: card.sizeBytes); return }
                 let usable = ThinginoClient.recordingMount(current).map(card.usableBytes) ?? card.sizeBytes
                 guard usable >= ThinginoClient.smallestCardBytes else {
                     phase = card.present ? .cardTooSmall(usable: usable, card: card.sizeBytes) : .noCard
@@ -120,6 +135,78 @@ final class RecordingSettings {
         } catch {
             phase = Self.describe(error)
         }
+    }
+
+    /// True when formatting would make the card usable: it's partly set up, or the camera can't read it.
+    nonisolated static func offersFormat(_ phase: Phase) -> Bool {
+        switch phase {
+        case .unformatted(let card): card >= ThinginoClient.smallestCardBytes
+        case .cardTooSmall(let usable, let card): ThinginoClient.isPartlySetUp(usable: usable, card: card)
+        default: false
+        }
+    }
+
+    /// Whether the Format button shows: when it would help, while it runs, and after it failed, to try again.
+    var showsFormat: Bool {
+        guard !isReolink else { return false }
+        switch format {
+        case .formatting, .failed: return true
+        case .done: return false
+        case .idle: return Self.offersFormat(phase)
+        }
+    }
+
+    /// Erases the card, then reads it back. Call only after the person confirms.
+    /// Recording is stopped first so nothing is writing to the card, and turned back on after if it was set to.
+    func formatCard() async {
+        guard let client, !busy, format != .formatting else { return }
+        busy = true
+        format = .formatting
+        var refusal: String?
+        var wasOn = false
+        do {
+            // A 401 here stops everything before the format request. The streamer is best effort:
+            // a camera whose streamer is down can still format its card.
+            wasOn = try await client.recorderSettings().autostart
+            if (try? await client.isRecording()) == true { try? await client.stopRecording() }
+            _ = try await client.formatCard()
+        } catch ThinginoClient.Failure.wrongPassword {
+            busy = false
+            format = .idle
+            phase = .needsWebPassword
+            return
+        } catch ThinginoClient.RecorderFailure.refused(let reason) {
+            refusal = reason
+        } catch {
+            // The reply may have been lost after the camera finished, so look at the card before saying it failed.
+            refusal = ""
+        }
+        // The camera mounts the new partition a moment after it answers. These reads are GETs only.
+        // A clear refusal means the card wasn't touched, so one read is enough.
+        let reads = refusal?.isEmpty == false ? 1 : 5
+        for attempt in 0..<reads {
+            if attempt > 0 { try? await Task.sleep(for: .seconds(2)) }
+            await load()
+            // The camera takes the card out and puts it back while formatting, so "no card" can be a moment old.
+            if case .ready = phase { break }
+            if case .needsWebPassword = phase { break }
+        }
+        busy = false
+        if case .ready = phase, refusal?.isEmpty != false {
+            format = .done(usable: cardBytes ?? 0)
+            if wasOn { await set(true) }
+        } else if case .needsWebPassword = phase {
+            format = .idle
+        } else {
+            format = .failed(Self.formatFailure(refusal))
+        }
+    }
+
+    nonisolated static func formatFailure(_ refusal: String?) -> String {
+        guard let refusal, !refusal.isEmpty else {
+            return "Couldn't format the card. Check that the camera is on, then try again."
+        }
+        return "Couldn't format the card. The camera said: \(refusal)"
     }
 
     /// Picks what a Reolink records. Turns recording on too, since choosing a mode means wanting it.

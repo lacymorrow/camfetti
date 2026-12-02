@@ -9,6 +9,7 @@ struct CameraDetailsView: View {
     @State private var webError: String?
     @State private var saving = false
     @State private var confirmRemove = false
+    @State private var confirmFormat = false
 
     @State private var recording: RecordingSettings?
 
@@ -109,8 +110,11 @@ struct CameraDetailsView: View {
                     set: { on in Task { await recording.set(on) } }))
                     .disabled(!Self.canToggle(recording.phase) || recording.busy)
                     .accessibilityIdentifier("recordToggle")
-                if recording.phase == .checking || recording.busy { ProgressView().padding(.leading, Theme.Space.sm) }
+                if recording.phase == .checking || recording.busy, recording.format != .formatting {
+                    ProgressView().padding(.leading, Theme.Space.sm)
+                }
             }
+            if recording.showsFormat { formatRow(recording) }
             if recording.isOn, !recording.modes.isEmpty {
                 Picker("Record", selection: Binding(
                     get: { recording.mode },
@@ -129,10 +133,47 @@ struct CameraDetailsView: View {
             let note = recording.isReolink
                 ? Self.reolinkNote(recording.phase, mode: recording.mode, hasModes: !recording.modes.isEmpty,
                                    card: recording.cardBytes, ai: recording.aiTriggers)
-                : Self.recordingNote(recording.phase)
+                : Self.formatNote(recording.format, phase: recording.phase)
             Text(note.text)
                 .foregroundStyle(Theme.noteColor(isError: note.isError))
                 .accessibilityIdentifier("recordNote")
+        }
+    }
+
+    /// Erases the card after a confirmation. While it runs, the row says so in place of the button.
+    @ViewBuilder
+    private func formatRow(_ recording: RecordingSettings) -> some View {
+        if recording.format == .formatting {
+            HStack {
+                Text("Formatting SD Card")
+                Spacer()
+                ProgressView()
+            }
+            .foregroundStyle(.secondary)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("formatProgress")
+        } else {
+            Button(recording.format == .idle ? "Format SD Card" : "Try Again") { confirmFormat = true }
+                .disabled(recording.busy)
+                .accessibilityIdentifier("formatCard")
+                .confirmationDialog("Format SD Card?", isPresented: $confirmFormat, titleVisibility: .visible) {
+                    Button("Format", role: .destructive) { Task { await recording.formatCard() } }
+                } message: {
+                    Text("This erases every recording on the card.")
+                }
+        }
+    }
+
+    /// The format step speaks first while it runs, when it's done, and when it fails. Otherwise the recording note.
+    nonisolated static func formatNote(_ step: RecordingSettings.FormatStep,
+                                       phase: RecordingSettings.Phase) -> (text: String, isError: Bool) {
+        switch step {
+        case .idle: return recordingNote(phase)
+        case .formatting: return ("Erasing the card and setting it up. This can take a minute.", false)
+        case .done(let usable):
+            let size = usable.formatted(.byteCount(style: .file))
+            return ("Card formatted. All \(size) is ready for recordings. " + recordingNote(phase).text, recordingNote(phase).isError)
+        case .failed(let message): return (message, true)
         }
     }
 
@@ -152,11 +193,17 @@ struct CameraDetailsView: View {
         case .noCard: return ("Put a microSD card in the camera to record.", false)
         case .cardTooSmall(let usable, let card):
             let usableText = usable.formatted(.byteCount(style: .file))
-            if card >= ThinginoClient.smallestCardBytes * 2 {
+            if ThinginoClient.isPartlySetUp(usable: usable, card: card) {
                 // A big card with a small partition, as firmware flashing leaves it.
-                return ("Only \(usableText) of this \(card.formatted(.byteCount(style: .file))) card is set up. Format the card on the camera's web page (this erases it), then try again.", true)
+                return ("Only \(usableText) of this \(card.formatted(.byteCount(style: .file))) card is set up. Format it to record to the whole card.", true)
             }
             return ("This card holds \(usableText), too little to record. Use a card of 4 GB or more.", true)
+        case .unformatted(let card):
+            let size = card.formatted(.byteCount(style: .file))
+            if card < ThinginoClient.smallestCardBytes {
+                return ("The camera can't read this \(size) card, and it's too small to record. Use a card of 4 GB or more.", true)
+            }
+            return ("The camera can't read this \(size) card. Format it to record.", true)
         case .ready(true, true): return ("Recording now. " + what, false)
         case .ready(true, false): return ("Set to record, but the camera isn't recording right now. Turn the switch off and on to try again.", true)
         case .ready(false, _): return (what, false)

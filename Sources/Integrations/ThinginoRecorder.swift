@@ -2,8 +2,8 @@ import Foundation
 
 /// Thingino's SD card recorder, through the same endpoints its own web page uses:
 /// `tool-record.cgi` holds the saved settings (start at boot, where, how much), `json-prudynt.cgi`
-/// starts and stops recording now, and `tool-sdcard.cgi` (read only, never POSTed: POST formats the card)
-/// reports the card.
+/// starts and stops recording now, and `tool-sdcard.cgi` reports the card. A POST to `tool-sdcard.cgi`
+/// formats the card, so only `formatCard()` sends one, and only after the person confirms.
 extension ThinginoClient {
     struct RecorderSettings: Equatable, Sendable {
         var autostart: Bool
@@ -26,8 +26,13 @@ extension ThinginoClient {
         /// Mounted partitions by mount point, with their size. A card can be far bigger than its partition:
         /// a 64 GB card left over from flashing firmware had one 117 MB partition (Wyze v3, 2026-11-09).
         var partitions: [String: Int64] = [:]
+        /// True when the camera sent its partition report, so an empty `partitions` means nothing is mounted.
+        var reported = false
 
         func usableBytes(on mount: String) -> Int64 { partitions[mount] ?? sizeBytes }
+
+        /// A card the camera sees but can't mount: no filesystem it reads, or no partition at all.
+        var isUnformatted: Bool { present && sizeBytes > 0 && reported && partitions.isEmpty }
     }
 
     enum RecorderFailure: Error, Equatable {
@@ -44,6 +49,21 @@ extension ThinginoClient {
 
     func card() async throws -> Card {
         let (data, response) = try await session.data(for: request("/x/tool-sdcard.cgi", method: "GET"))
+        try Self.check(response)
+        guard let card = Self.parseCard(data) else { throw Failure.badResponse }
+        return card
+    }
+
+    /// Erases the card and makes one exFAT partition that spans it, like the camera's own SD Card page.
+    /// The camera answers only when it's done. Sent once: a lost reply is never retried, because the
+    /// card may already be erased. Returns the card as the camera reports it afterwards.
+    func formatCard() async throws -> Card {
+        var post = request("/x/tool-sdcard.cgi", method: "POST", timeout: 300)
+        post.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        post.httpBody = Data(Self.formatForm.utf8)
+        let (data, response) = try await session.data(for: post)
+        if (response as? HTTPURLResponse)?.statusCode == 401 { throw Failure.wrongPassword }
+        if let message = Self.errorMessage(data) { throw RecorderFailure.refused(message) }
         try Self.check(response)
         guard let card = Self.parseCard(data) else { throw Failure.badResponse }
         return card
@@ -128,9 +148,10 @@ extension ThinginoClient {
               let payload = json["data"] as? [String: Any] else { return nil }
         let device = payload["device"] as? [String: Any]
         let size = (device?["size_bytes"] as? NSNumber)?.int64Value ?? 0
-        let df = ((payload["reports"] as? [String: Any])?["partitions_b64"] as? String)
-            .flatMap { Data(base64Encoded: $0) }.map { String(decoding: $0, as: UTF8.self) } ?? ""
-        return Card(present: payload["has_sdcard"] as? Bool ?? false, sizeBytes: size, partitions: parsePartitions(df))
+        let report = (payload["reports"] as? [String: Any])?["partitions_b64"] as? String
+        let df = report.flatMap { Data(base64Encoded: $0) }.map { String(decoding: $0, as: UTF8.self) } ?? ""
+        return Card(present: payload["has_sdcard"] as? Bool ?? false, sizeBytes: size, partitions: parsePartitions(df),
+                    reported: report != nil)
     }
 
     /// `df -h` lines such as "/dev/mmcblk0p1  117.2M  83.5M  33.7M  71% /mnt/mmcblk0p1".
@@ -182,10 +203,31 @@ extension ThinginoClient {
         }.joined(separator: "&")
     }
 
+    /// `tool-record.cgi` sends `message`; `tool-sdcard.cgi` sends `message_b64`, which can carry the
+    /// terminal colors of the command it ran.
     static func errorMessage(_ data: Data) -> String? {
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let error = json["error"] as? [String: Any] else { return nil }
-        return error["message"] as? String ?? "The camera didn't save the setting."
+        let decoded = (error["message_b64"] as? String).flatMap { Data(base64Encoded: $0) }
+            .map { String(decoding: $0, as: UTF8.self) }
+        let message = (decoded ?? error["message"] as? String).map(plainText) ?? ""
+        return message.isEmpty ? "The camera didn't save the setting." : message
+    }
+
+    /// Drops terminal color codes and squeezes the text onto one line.
+    static func plainText(_ s: String) -> String {
+        s.replacingOccurrences(of: "\u{1B}\\[[0-9;]*[A-Za-z]", with: "", options: .regularExpression)
+            .split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    /// What Thingino's SD Card page posts (`www/a/tool-sdcard.js`). exFAT is its recommended choice and
+    /// the only one that holds a recording over 4 GB.
+    static let formatForm = "action=format&fstype=exfat"
+
+    /// A big card with a small partition, as flashing firmware leaves it. Formatting gives back the rest.
+    static func isPartlySetUp(usable: Int64, card: Int64) -> Bool {
+        card >= smallestCardBytes && usable < smallestCardBytes && usable * 2 < card
     }
 
     /// The settings that make the camera record nonstop to its card and keep doing so:
