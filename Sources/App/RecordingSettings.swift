@@ -160,13 +160,22 @@ final class RecordingSettings {
         }
     }
 
-    /// Whether the Format button shows: when it would help, while it runs, and after it failed, to try again.
+    /// True once the camera has reported a card, healthy or not. Formatting is a normal thing to want
+    /// for any card (a fresh start, a card from another device), not only a broken one.
+    nonisolated static func canFormat(_ phase: Phase) -> Bool {
+        switch phase {
+        case .ready, .cardTooSmall, .unformatted: true
+        default: false
+        }
+    }
+
+    /// Whether the Format button shows: whenever there's a card, while it runs, and after it failed, to try again.
     var showsFormat: Bool {
         guard !isReolink else { return false }
         switch format {
         case .formatting, .failed: return true
         case .done: return false
-        case .idle: return Self.offersFormat(phase)
+        case .idle: return Self.canFormat(phase)
         }
     }
 

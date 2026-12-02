@@ -162,7 +162,9 @@ struct CameraDetailsView: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("formatProgress")
         } else {
+            // In the accent color when formatting would fix the card; plain on a card that already works.
             Button(recording.format == .idle ? "Format SD Card" : "Try Again") { confirmFormat = true }
+                .tint(recording.format == .idle && !RecordingSettings.offersFormat(recording.phase) ? .primary : nil)
                 .disabled(recording.busy)
                 .accessibilityIdentifier("formatCard")
                 .alert("Format SD Card?", isPresented: $confirmFormat) {
