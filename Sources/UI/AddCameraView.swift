@@ -26,6 +26,8 @@ struct AddCameraView: View {
     /// The person asked to check while the saved password was still out; check theirs when it's back.
     @State private var checkWhenFree = false
     @State private var quietNote = ""
+    /// The person tapped Add on a password not checked yet: check it, then add if the camera takes it.
+    @State private var addWhenVerified = false
 
     private var candidates: [FoundCamera] {
         finder.found.filter { !model.store.contains(host: $0.host) }
@@ -56,7 +58,20 @@ struct AddCameraView: View {
             .inlineNavigationTitle()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { preview?.stop(); dismiss() }
+                    if picked != nil, result == nil, case .pick = start {
+                        Button("Back") { leave(); picked = nil; password = "" }
+                    } else {
+                        Button("Cancel") { preview?.stop(); dismiss() }
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    if let result {
+                        Button("Add") { save(result) }
+                            .fontWeight(.semibold)
+                            .accessibilityIdentifier("saveCameraButton")
+                    } else if let picked {
+                        addButton(picked)
+                    }
                 }
             }
         }
@@ -141,7 +156,7 @@ struct AddCameraView: View {
     // MARK: Step 2, sign in to a found camera, see it, add it
 
     /// Everything happens on this one screen: the picture appears above the fields as soon as a
-    /// login works, and nothing moves or closes until the person taps Add Camera.
+    /// login works, and nothing moves or closes until the person taps Add.
     private func signInStep(_ camera: FoundCamera) -> some View {
         let login = login(for: camera)
         let status = check.status(for: login)
@@ -151,12 +166,6 @@ struct AddCameraView: View {
                     .listRowInsets(EdgeInsets())
             }
             Section {
-                LabeledContent("Camera") {
-                    VStack(alignment: .trailing, spacing: Theme.Space.xxs) {
-                        Text(camera.title)
-                        Text(camera.host).font(Theme.captionFont).foregroundStyle(Theme.secondaryText)
-                    }
-                }
                 if !camera.isThingino {
                     TextField("Username", text: $username)
                         .plainTextEntry()
@@ -168,16 +177,12 @@ struct AddCameraView: View {
                     .onSubmit { checkPassword(camera) }
                 TextField("Name", text: $name)
                     .accessibilityIdentifier("nameField")
+            } header: {
+                Text(camera.host)
             } footer: {
                 Text(note(status, camera: camera))
                     .foregroundStyle(Theme.noteColor(isError: Self.isError(status)))
                     .accessibilityIdentifier("signInNote")
-            }
-            Section {
-                signInButton(camera, status: status)
-            }
-            Section {
-                Button("Back") { leave(); picked = nil; password = "" }
             }
         }
     }
@@ -199,25 +204,28 @@ struct AddCameraView: View {
         .accessibilityIdentifier("previewVideo")
     }
 
-    /// One button. It checks the password, then, once the camera has accepted it, adds the camera.
-    private func signInButton(_ camera: FoundCamera, status: SignInCheck.Status) -> some View {
+    /// The one action, top right. Ready as soon as the picture works, so a camera on its saved or
+    /// default password adds without typing. A different password in the field is checked once first.
+    @ViewBuilder private func addButton(_ camera: FoundCamera) -> some View {
         let login = login(for: camera)
-        let adds = status == .verified
-        let busy = checkWhenFree || status == .checking
-            || (status == .tryingSaved && check.inFlight == login)
+        let status = check.status(for: login)
+        let busy = addWhenVerified || checkWhenFree || status == .checking
         let typedSomething = !(camera.isThingino && password.isEmpty)
-        let canCheck = check.inFlight == nil ? check.canCheck(login)
-            : check.inFlightIsQuiet && check.inFlight != login && !check.rejected.contains(login)
-        return Button {
-            if adds { add(camera) } else { checkPassword(camera) }
-        } label: {
-            HStack {
-                Text(adds ? "Add Camera" : busy ? "Checking" : "Check Password").fontWeight(.semibold)
-                if busy { Spacer(); ProgressView() }
-            }
+        let canAdd: Bool = switch status {
+        case .verified: true
+        case .rejected: false
+        case .tryingSaved: check.inFlight == login || (typedSomething && !check.rejected.contains(login))
+        case .checking: false
+        case .ready, .failed: typedSomething && check.canCheck(login)
         }
-        .disabled(!adds && (busy || !canCheck || !typedSomething))
-        .accessibilityIdentifier(adds ? "saveCameraButton" : "connectButton")
+        if busy {
+            ProgressView().accessibilityLabel("Checking")
+        } else {
+            Button("Add") { addTapped(camera) }
+                .fontWeight(.semibold)
+                .disabled(!canAdd)
+                .accessibilityIdentifier("saveCameraButton")
+        }
     }
 
     private func note(_ status: SignInCheck.Status, camera: FoundCamera) -> String {
@@ -229,7 +237,7 @@ struct AddCameraView: View {
         case .rejected: return Self.words(for: .wrongPassword, asksUsername: !camera.isThingino)
         case .failed(let failure): return Self.words(for: failure, asksUsername: !camera.isThingino)
         case .ready:
-            return verified == nil ? Self.loginHint(for: camera) : "Tap Check Password to use this password instead."
+            return verified == nil ? Self.loginHint(for: camera) : "Tap Add to sign in with this password instead."
         }
     }
 
@@ -286,14 +294,6 @@ struct AddCameraView: View {
                     Text("This camera still uses its default password. You can change it on the camera's web page.")
                 }
             }
-            Section {
-                Button {
-                    save(result)
-                } label: {
-                    Text("Add Camera").fontWeight(.semibold)
-                }
-                .accessibilityIdentifier("saveCameraButton")
-            }
         }
     }
 
@@ -313,7 +313,7 @@ struct AddCameraView: View {
         }
         // A second Thingino camera usually shares the first one's password (saved in the Keychain),
         // and a fresh one uses root. One quiet try saves typing; a miss just leaves the field empty.
-        // Either way the screen stays put: a working guess shows the picture and waits for Add Camera.
+        // Either way the screen stays put: a working guess shows the picture and waits for Add.
         if camera.isThingino {
             let saved = model.savedCameraPasswords.first
             password = saved ?? known?.password ?? "root"
@@ -330,6 +330,7 @@ struct AddCameraView: View {
         session += 1
         check.abandon()
         checkWhenFree = false
+        addWhenVerified = false
         verified = nil
         preview?.stop()
         preview = nil
@@ -399,6 +400,9 @@ struct AddCameraView: View {
             if checkWhenFree {
                 checkWhenFree = false
                 checkPassword(camera)
+            } else if addWhenVerified {
+                addWhenVerified = false
+                add(camera)
             }
         }
     }
@@ -408,6 +412,14 @@ struct AddCameraView: View {
         let stream = LiveStream(urls: [found.camera.gridURL], username: found.camera.username, password: found.password)
         preview = stream
         stream.start()
+    }
+
+    private func addTapped(_ camera: FoundCamera) {
+        if check.status(for: login(for: camera)) == .verified { add(camera); return }
+        addWhenVerified = true
+        checkPassword(camera)
+        // Nothing was sent and nothing is out for this login: there's nothing to wait for.
+        if check.inFlight == nil && !checkWhenFree { addWhenVerified = false }
     }
 
     private func add(_ camera: FoundCamera) {

@@ -11,7 +11,11 @@ final class AddFlowDemo: XCTestCase {
         let app = openRigPorch()
         shot(out, "1-trying-saved")
         let add = app.buttons["saveCameraButton"]
-        XCTAssertTrue(add.waitForExistence(timeout: 20), "the default password works, so Add Camera is ready")
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: add)
+        waitForExpectations(timeout: 20) // the default password works, so Add is ready with nothing typed
+        // Add works while the saved password is still out; wait for the camera's answer for the shot.
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Signed in.'")).firstMatch.waitForExistence(timeout: 20))
         sleep(3)
         XCTAssertTrue(app.secureTextFields["passwordField"].exists, "still on the sign-in screen")
         shot(out, "2-quiet-success-preview")
@@ -27,16 +31,16 @@ final class AddFlowDemo: XCTestCase {
         field.typeText("wrong")
         shot(out, "3-typing-while-saved-tried")
         // The saved password comes back good mid-typing: the picture shows, the field and screen stay.
-        XCTAssertTrue(app.staticTexts["Tap Check Password to use this password instead."].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["Tap Add to sign in with this password instead."].waitForExistence(timeout: 20))
         sleep(3)
         field.typeText("pass")
         shot(out, "4-preview-while-typing")
 
-        app.buttons["connectButton"].tap()
+        app.buttons["saveCameraButton"].tap()
         usleep(800_000)
         shot(out, "5-checking")
         XCTAssertTrue(app.staticTexts["That password didn't work."].waitForExistence(timeout: 20))
-        XCTAssertFalse(app.buttons["connectButton"].isEnabled, "a refused password can't be sent again")
+        XCTAssertFalse(app.buttons["saveCameraButton"].isEnabled, "a refused password can't be sent again")
         shot(out, "6-wrong-password")
 
         field.tap()
