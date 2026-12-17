@@ -170,6 +170,10 @@ class H(http.server.BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
         if u.path == "/":
             return self.send(200, b"<html><head><title>thingino</title></head></html>", "text/html")
+        if u.path == "/_login":
+            # Rig only: ?delay=4 answers sign-ins slowly, ?drop=1 hangs up on them. No query resets.
+            STATE["login_delay"], STATE["login_drop"] = float(q.get("delay", 0)), q.get("drop") == "1"
+            return self.send(200, {"ok": True})
         if u.path == "/_sdcard":
             return self.send(200, sdcard_control({k: v[0] for k, v in urllib.parse.parse_qs(u.query, keep_blank_values=True).items()}))
         if u.path == "/x/api-key.cgi":
@@ -230,6 +234,10 @@ class H(http.server.BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path)
         raw = self.body()
         if u.path == "/x/login.cgi":
+            time.sleep(STATE.get("login_delay", 0))
+            if STATE.get("login_drop"):
+                self.close_connection = True
+                return
             try:
                 d = json.loads(raw or "{}")
             except ValueError:
