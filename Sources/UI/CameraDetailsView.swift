@@ -45,16 +45,19 @@ struct CameraDetailsView: View {
                         Text("Leave blank to keep the current one. Update it here if the camera's password changed.")
                     }
                 }
-                if needsWebPassword {
+                if camera.kind == .thingino {
                     Section {
-                        SecureField("Camera password", text: $webPassword)
+                        SecureField(needsWebPassword ? "Camera password" : "New password", text: $webPassword)
                             .textContentType(.password)
                             .accessibilityIdentifier("webPasswordField")
                     } header: {
                         Text("Password")
                     } footer: {
-                        Text(webError ?? "The password you use for the camera's web page. It turns on recordings, night mode and pan, here and on your other cameras that share it. Saved in your Keychain.")
+                        Text(webError ?? (needsWebPassword
+                             ? "The password you use for the camera's web page. It turns on recordings, night mode and pan, here and on your other cameras that share it. Saved in your Keychain."
+                             : "Leave blank to keep the current one. Update it here if the camera's password changed."))
                             .foregroundStyle(Theme.noteColor(isError: webError != nil))
+                            .accessibilityIdentifier("passwordNote")
                     }
                 }
                 if let recording { recordingSection(recording) }
@@ -73,9 +76,12 @@ struct CameraDetailsView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { Task { await save() } }
-                        .fontWeight(.semibold)
-                        .disabled(saving)
+                    if saving {
+                        ProgressView().accessibilityIdentifier("savingProgress")
+                    } else {
+                        Button("Save") { Task { await save() } }
+                            .fontWeight(.semibold)
+                    }
                 }
             }
             // An alert sits in the middle of the screen. A confirmation dialog on iOS 26 points at
@@ -273,10 +279,17 @@ struct CameraDetailsView: View {
         saving = true
         defer { saving = false }
         if !webPassword.isEmpty {
+            let refused = "That password didn't work."
+            guard !AppModel.wasRejected(webPassword, by: camera.id) else {
+                webError = refused
+                return
+            }
+            webError = nil
             do {
                 camera = try await model.signIn(camera, webPassword: webPassword)
             } catch ThinginoClient.Failure.wrongPassword {
-                webError = "That password didn't work."
+                AppModel.markRejected(webPassword, by: camera.id)
+                webError = refused
                 return
             } catch {
                 webError = "Couldn't reach the camera's web page."

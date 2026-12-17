@@ -138,11 +138,11 @@ final class AppModel {
         SHA256.hash(data: Data("\(id)|\(password)".utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
-    private static func wasRejected(_ password: String, by id: UUID) -> Bool {
+    static func wasRejected(_ password: String, by id: UUID) -> Bool {
         (UserDefaults.standard.stringArray(forKey: rejectedKey) ?? []).contains(fingerprint(password, id))
     }
 
-    private static func markRejected(_ password: String, by id: UUID) {
+    static func markRejected(_ password: String, by id: UUID) {
         var list = UserDefaults.standard.stringArray(forKey: rejectedKey) ?? []
         list.append(fingerprint(password, id))
         UserDefaults.standard.set(list, forKey: rejectedKey)
