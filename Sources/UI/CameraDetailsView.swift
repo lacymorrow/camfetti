@@ -7,8 +7,6 @@ struct CameraDetailsView: View {
     @State private var password = ""
     @State private var webPassword = ""
     @State private var webError: String?
-    /// The last password the camera refused. Cameras lock out, so it isn't sent again.
-    @State private var refusedPassword: String?
     @State private var saving = false
     @State private var confirmRemove = false
     @State private var confirmFormat = false
@@ -282,7 +280,7 @@ struct CameraDetailsView: View {
         defer { saving = false }
         if !webPassword.isEmpty {
             let refused = "That password didn't work."
-            guard webPassword != refusedPassword else {
+            guard !AppModel.wasRejected(webPassword, by: camera.id) else {
                 webError = refused
                 return
             }
@@ -290,7 +288,7 @@ struct CameraDetailsView: View {
             do {
                 camera = try await model.signIn(camera, webPassword: webPassword)
             } catch ThinginoClient.Failure.wrongPassword {
-                refusedPassword = webPassword
+                AppModel.markRejected(webPassword, by: camera.id)
                 webError = refused
                 return
             } catch {

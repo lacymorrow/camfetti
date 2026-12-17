@@ -33,4 +33,12 @@ final class PasswordUpdateTests: XCTestCase {
     func testUnreachableCameraKeepsOldSecrets() async throws {
         try await assertOldSecretsSurvive(port: 1, password: "root") { $0 as? ThinginoClient.Failure != .wrongPassword }
     }
+
+    func testRejectedPasswordIsRemembered() {
+        let id = UUID()
+        XCTAssertFalse(AppModel.wasRejected("nope", by: id))
+        AppModel.markRejected("nope", by: id)
+        XCTAssertTrue(AppModel.wasRejected("nope", by: id))
+        XCTAssertFalse(AppModel.wasRejected("nope", by: UUID()))
+    }
 }
